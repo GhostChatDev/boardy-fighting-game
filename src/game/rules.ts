@@ -1,4 +1,4 @@
-import { FighterDef, MoveKey, ROSTER } from './roster';
+import { ALL_FIGHTER_DEFINITIONS, FighterDef, MoveKey, ROSTER } from './roster';
 
 export const STAGE = { width: 960, height: 500, floor: 420, leftWall: 70, rightWall: 890, startTime: 60 };
 export const MAX_HP = 100;
@@ -107,8 +107,8 @@ function makeFighter(def: FighterDef, x: number, facing: 1 | -1): FighterState {
 }
 
 export function createMatch(p1Id = 'boardy', p2Id = 'volt', vsCpu = true, seed = 1337): MatchState {
-  const f1 = ROSTER.find((r) => r.id === p1Id) ?? ROSTER[0];
-  const f2 = ROSTER.find((r) => r.id === p2Id) ?? ROSTER[1] ?? ROSTER[0];
+  const f1 = ALL_FIGHTER_DEFINITIONS.find((r) => r.id === p1Id) ?? ROSTER[0];
+  const f2 = ALL_FIGHTER_DEFINITIONS.find((r) => r.id === p2Id) ?? ROSTER[1] ?? ROSTER[0];
   const projectiles: Projectile[] = Array.from({ length: 6 }, () => ({
     active: false, owner: 0, x: 0, y: 0, vx: 0, damage: 0, push: 0, color: '#38BDF8', boxStyle: true,
   }));

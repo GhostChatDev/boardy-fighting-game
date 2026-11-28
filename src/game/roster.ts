@@ -114,3 +114,8 @@ export const STAGE_DEFINITIONS: readonly StageDefinition[] = [
   { id: 'sorting-hall', name: 'Midnight Sorting Hall', backdrop: '#1E293B', accent: '#A855F7', width: 960, height: 440, floor: 370, implemented: false },
   { id: 'dispatch-roof', name: 'Dispatch Rooftop', backdrop: '#141824', accent: '#FF2A4B', width: 960, height: 440, floor: 370, implemented: false },
 ];
+
+// Every fighter that createMatch() can start a match with: the two fully drawn
+// fighters plus ten that reuse the shared renderer with their own colour, speed and move table.
+export const PLAYABLE_ROSTER: readonly FighterDef[] = ALL_FIGHTER_DEFINITIONS;
+export const playableStages = STAGE_DEFINITIONS;
