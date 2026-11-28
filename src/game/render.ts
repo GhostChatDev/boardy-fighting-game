@@ -270,6 +270,10 @@ function drawFighter(ctx: CanvasRenderingContext2D, f: FighterState, reducedMoti
     ctx.fillStyle = hitFlash ? '#FFFFFF' : PALETTE.suit;
     ctx.fillRect(-20, -54, 16, 42);
     ctx.fillRect(6, -54, 16, 42);
+    // Lit outside planes distinguish the two legs at phone resolution.
+    ctx.fillStyle = hitFlash ? '#FFFFFF' : '#334155';
+    ctx.fillRect(-20, -54, 4, 42);
+    ctx.fillRect(6, -54, 4, 42);
     // Tailored suit jacket
     ctx.fillStyle = hitFlash ? '#FFFFFF' : '#1E2433';
     ctx.fillRect(-22, -98, 44, 48);
