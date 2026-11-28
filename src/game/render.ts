@@ -227,6 +227,10 @@ function drawFighter(ctx: CanvasRenderingContext2D, f: FighterState, reducedMoti
   ctx.translate(f.x, f.y);
   ctx.scale(f.facing, 1);
 
+  // A pale silhouette edge separates dark clothing from warehouse machinery.
+  ctx.shadowColor = f.def.look === 'box' ? '#38BDF8' : '#FF2A4B';
+  ctx.shadowBlur = reducedMotion ? 0 : 3;
+
   // Ground shadow
   ctx.fillStyle = 'rgba(0,0,0,0.45)';
   ctx.beginPath();
