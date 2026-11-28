@@ -21,7 +21,7 @@ describe('Boardy Fighting Game rules & roster', () => {
     p2.block = true;
     p1.attack = 'heavy';
 
-    for (let i = 0; i < 30; i++) {
+    for (let i = 0; i < 48; i++) {
       stepMatch(match, i === 0 ? p1 : emptyInput(), p2);
     }
     expect(match.fighters[1].hp).toBeGreaterThan(87);
