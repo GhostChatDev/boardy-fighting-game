@@ -90,6 +90,27 @@ export function drawArena(ctx: CanvasRenderingContext2D, state: MatchState, redu
     ctx.fillRect(rx, STAGE.floor + 18, 86, 26);
   }
 
+  // Perspective floor seams and shipping-bay identification.
+  ctx.strokeStyle = '#334155';
+  ctx.lineWidth = 1;
+  for (let x = -480; x <= w + 480; x += 160) {
+    ctx.beginPath();
+    ctx.moveTo(w / 2 + (x - w / 2) * 0.4, STAGE.floor);
+    ctx.lineTo(x, h);
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#94A3B8';
+  ctx.font = 'bold 28px monospace';
+  ctx.fillText('SECTOR 07', 376, 235);
+  ctx.font = '12px monospace';
+  ctx.fillText('FREIGHT TERMINAL / NIGHT SHIFT', 367, 257);
+  ctx.strokeStyle = '#475569';
+  ctx.strokeRect(340, 192, 280, 82);
+  for (let x = 706; x < 850; x += 18) {
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(x, 260, 3, 150);
+  }
+
   // Fighters
   drawFighter(ctx, state.fighters[0], reducedMotion);
   drawFighter(ctx, state.fighters[1], reducedMotion);
@@ -158,6 +179,25 @@ function drawFighter(ctx: CanvasRenderingContext2D, f: FighterState, reducedMoti
 
   const hitFlash = !reducedMotion && f.flash > 0 && f.flash % 2 === 1;
   const punchReach = f.attack === 'light' ? 28 : f.attack === 'heavy' ? 46 : f.attack === 'upper' ? 22 : f.attack === 'special' ? 24 : 0;
+  // Angular rear limbs give both silhouettes a planted guard stance.
+  ctx.strokeStyle = f.def.look === 'box' ? PALETTE.suit : PALETTE.denim;
+  ctx.lineWidth = 17;
+  ctx.lineJoin = 'bevel';
+  ctx.beginPath();
+  ctx.moveTo(-8, -58);
+  ctx.lineTo(-30, -30);
+  ctx.lineTo(-35, -7);
+  ctx.moveTo(8, -58);
+  ctx.lineTo(25, -32);
+  ctx.lineTo(34, -7);
+  ctx.stroke();
+  ctx.strokeStyle = f.def.look === 'box' ? '#334155' : '#34303E';
+  ctx.lineWidth = 13;
+  ctx.beginPath();
+  ctx.moveTo(-17, -91);
+  ctx.lineTo(-32, -68);
+  ctx.lineTo(-8, -82);
+  ctx.stroke();
 
   if (f.def.look === 'box') {
     // BOARDY (Photo 3 reference: cardboard box head with smile, charcoal suit, red tie, brown dress shoes, blue electric aura)
@@ -177,6 +217,14 @@ function drawFighter(ctx: CanvasRenderingContext2D, f: FighterState, reducedMoti
     // Tailored suit jacket
     ctx.fillStyle = hitFlash ? '#FFFFFF' : '#1E2433';
     ctx.fillRect(-22, -98, 44, 48);
+    ctx.fillStyle = '#475569';
+    ctx.beginPath();
+    ctx.moveTo(-21, -98);
+    ctx.lineTo(-5, -94);
+    ctx.lineTo(-1, -64);
+    ctx.lineTo(-17, -78);
+    ctx.closePath();
+    ctx.fill();
     // Crisp white shirt & red tie
     ctx.fillStyle = '#F8FAFC';
     ctx.fillRect(-6, -96, 12, 26);
