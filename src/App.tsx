@@ -1,23 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { FUTURE_SLOTS, MoveKey, ROSTER } from './game/roster';
+import { FUTURE_ROSTER_SLOTS, FUTURE_SLOTS, MoveKey, ROSTER } from './game/roster';
 import { MAX_HP, MatchState, STAGE, createMatch } from './game/rules';
 import { drawArena } from './game/render';
 import { FixedLoopRuntime } from './game/runtime';
 import { InputController } from './game/input';
 
 type ScreenMode = 'title' | 'select' | 'fight';
-
-const FUTURE_CONCEPTS = [
-  { slot: 3, name: 'Kage-Oni', role: 'Purple-Flame Claw Assassin (Concept Reference #2)', color: '#C026D3' },
-  { slot: 4, name: 'Slot #4 — Reserved', role: 'Original Fighter Slot (Extend in src/game/roster.ts)', color: '#64748B' },
-  { slot: 5, name: 'Slot #5 — Reserved', role: 'Original Fighter Slot (Extend in src/game/roster.ts)', color: '#64748B' },
-  { slot: 6, name: 'Slot #6 — Reserved', role: 'Original Fighter Slot (Extend in src/game/roster.ts)', color: '#64748B' },
-  { slot: 7, name: 'Slot #7 — Reserved', role: 'Original Fighter Slot (Extend in src/game/roster.ts)', color: '#64748B' },
-  { slot: 8, name: 'Slot #8 — Reserved', role: 'Original Fighter Slot (Extend in src/game/roster.ts)', color: '#64748B' },
-  { slot: 9, name: 'Slot #9 — Reserved', role: 'Original Fighter Slot (Extend in src/game/roster.ts)', color: '#64748B' },
-  { slot: 10, name: 'Slot #10 — Reserved', role: 'Original Fighter Slot (Extend in src/game/roster.ts)', color: '#64748B' },
-  { slot: 11, name: 'Aurelius Core', role: 'Golden Origami-Container Singularity Boss (Concept Reference #4)', color: '#F59E0B' },
-].slice(0, FUTURE_SLOTS);
 
 export function PlayableApp(): React.ReactElement {
   const [screen, setScreen] = useState<ScreenMode>('title');
@@ -312,21 +300,21 @@ export function PlayableApp(): React.ReactElement {
               Extensible Roster Architecture — {FUTURE_SLOTS} Additional Fighter Slots (Not Yet Playable in v0.1)
             </div>
             <div className="future-grid">
-              {FUTURE_CONCEPTS.map((slot) => (
-                <div key={slot.slot} className="future-slot">
+              {FUTURE_ROSTER_SLOTS.map((slot) => (
+                <div key={slot.id} className="future-slot">
                   <div className="future-slot-name">
                     <span
                       style={{
                         width: 10,
                         height: 10,
                         borderRadius: '50%',
-                        background: slot.color,
+                        background: slot.accent,
                         display: 'inline-block',
                       }}
                     />
-                    {slot.name}
+                    #{slot.slot} {slot.shortLabel}
                   </div>
-                  <div className="future-slot-role">{slot.role}</div>
+                  <div className="future-slot-role">{slot.name} · {slot.archetype}</div>
                 </div>
               ))}
             </div>

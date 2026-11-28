@@ -10,34 +10,35 @@ An original 2D arcade fighting game prototype built with TypeScript, React, and 
 
 ## What Works in This First Prototype
 
-- **Title & Story Screen:** Shows the 3-beat story intro with a single tap, click, or key press (`Enter` / `Space`) to skip straight into Character Select, or jump directly into a quick match.
+- **Title & Story Screen:** Shows the 3-beat story intro with a single tap, click, or key press (`Enter` / `Space`) to skip straight into Character Select, or jump directly into an instant match.
 - **Character Select & 11-Fighter Roster Registry:**
   - **2 Playable Fighters:**
-    - **Boardy** (*Shoto / Mishima Hybrid*): Tailored suit, crimson tie, corrugated cardboard box head, Electric Crouch-Dash Uppercut, and Energy Parcel Fireball projectile.
-    - **Volt Kazama** (*Rushdown / Crimson Brawler*): Flaming visor, neon-green headphones, leather jacket, high walk/dash speed, Blazing Visor Rising Upper, and Crimson Surge Wave.
-  - **9 Extensible Roster Slots:** Structured data registry (`src/game/roster.ts`) holding all 11 original fighters (including *Kage-Oni* and *Aurelius Core* from the concept references). Adding a new playable fighter requires only flipping `playable: true` and tuning their `stats` and `moves` object in `ROSTER`.
-  - **Match Mode Toggle:** Play **1P vs CPU** (adaptive AI opponent) or **2P Local** (shared keyboard).
-- **Playable Sector 7 Warehouse Arena:** Steel girders, hanging chains, grated metal floor, shipping containers, neon signage, dynamic camera tracking, hit-stop freeze frames (`2–4 frames`), trauma-squared camera shake, block sparks, hit sparks, and floating damage popups.
+    - **Boardy** (*The last courier*): Tailored charcoal suit, crimson tie, corrugated cardboard box head, Electric Uppercut (`UP`), and Energy Parcel Fireball projectile (`SP`).
+    - **Volt Kazama** (*Crimson circuit*): Flaming visor, neon-green headphones, leather jacket, high walk speed, Visor Rising Upper (`UP`), and Crimson Surge projectile (`SP`).
+  - **9 Extensible Roster Slots:** Structured data registry (`src/game/roster.ts`) holding all 9 additional original fighters (`FUTURE_ROSTER_SLOTS`: Kung-Fu Girl, Dockworker, Brawler, Ballerina, Auditor, Shredder, Breakdancer, Dictator, and Golden Origami Boss). Promoting any of them into a playable fighter only requires adding an entry to `ROSTER` in `src/game/roster.ts`.
+  - **Match Mode Toggle:** Play **1P vs CPU** (AI opponent) or **2P Local Keyboard** (shared keyboard).
+- **Playable Sector 7 Warehouse Arena:** Industrial steel pillars, catwalk beams, mesh cages, shipping containers, hanging chains, grated floor, hit-stop freeze frames (`2–4 frames`), trauma-squared screen shake, guard/hit sparks, and floating damage popups.
 - **Combat System:**
-  - Movement (walk left/right, jump with 100ms coyote & jump-buffer grace, crouch/guard block).
+  - Movement (walk left/right, jump with 6-frame coyote & jump-buffer grace, standing block/guard that reduces incoming damage to 20% chip damage).
   - 4 distinct attack buttons per fighter: **Light (`LP`)**, **Heavy (`HP`)**, **Uppercut (`UP`)**, and **Special (`SP`)** (fires Boardy's Energy Parcel Fireball or Volt's Crimson Surge).
-  - Health bars with trailing damage indicators, 99-second round timer, combo counter, K.O. / Time Over resolution, best win-streak persistence (`localStorage`), and 1-tap Instant Restart.
+  - Color-coded health bars (`100 HP`), 60-second match countdown timer, K.O. and Time Over winner resolution, Pause/Resume overlay, and 1-tap or `R`-key Instant Restart.
 - **Controls (Desktop Keyboard & Mobile Touch Deck):**
   - Touch controls sit in a dedicated dock **below** the arena canvas so thumbs never cover the fighters.
-  - Web Audio synthesizer sound effects (unlocked on first user interaction) with a persistent Mute button and Reduced Motion toggle.
+  - Reduced Motion toggle in the top navigation bar disables screen shake and hit flashes.
 
 ## Controls
 
 | Action | Player 1 (Keyboard) | Player 2 (2P Local Mode) | Touch / Mouse Dock |
 | :--- | :--- | :--- | :--- |
-| **Move Left / Right** | `A` / `D` (or `Left` / `Right` in 1P mode) | `Left Arrow` / `Right Arrow` | `◀ LEFT` / `RIGHT ▶` |
-| **Jump** | `W` (or `Up Arrow` in 1P mode) | `Up Arrow` | `▲ JUMP` |
-| **Block / Guard** | `S` (or `Down Arrow` in 1P mode) | `Down Arrow` | `🛡 BLOCK` |
-| **Light Attack (LP)** | `U` or `J` or `Z` | `1` (Numpad/Row) | `LP` (Quick Jab) |
-| **Heavy Attack (HP)** | `I` or `K` or `X` | `2` | `HP` (Heavy Strike) |
-| **Uppercut (UP)** | `O` or `L` or `C` | `3` | `UP` (Electric / Visor Upper) |
-| **Special (SP)** | `P` or `;` or `V` | `4` | `SP` (Parcel Fireball / Crimson Surge) |
-| **Pause / Restart** | `Escape` / `R` | `R` | Top-bar `PAUSE` / `RESTART` buttons |
+| **Move Left / Right** | `A` / `D` | `Left Arrow` / `Right Arrow` | `◀ LEFT` / `RIGHT ▶` |
+| **Jump** | `W` | `Up Arrow` | `▲ JUMP` |
+| **Block / Guard** | `S` or `Shift` | `Down Arrow` or `/` | `BLOCK` |
+| **1. Light Attack** | `J` or `Z` | `1` or `N` | `1. Light` |
+| **2. Heavy Attack** | `K` or `X` | `2` or `M` | `2. Heavy` |
+| **3. Uppercut** | `U` or `C` | `3` or `,` | `3. Upper` |
+| **4. Special Projectile** | `I` or `V` | `4` or `.` | `4. Special` |
+| **Skip Story Intro** | `Enter` or `Space` | — | `Skip Story / Character Select` |
+| **Pause / Restart** | `P` or `Escape` / `R` | `R` | `Pause (P)` / `Restart Match (R)` |
 
 ## How to Run Locally
 
@@ -50,11 +51,11 @@ npm run build    # Type-check and build production bundle to dist/
 npm test         # Run Vitest unit tests on combat rules and roster registry
 ```
 
-## What Is Still Planned for Later Builds
+## What Is Still Missing (Planned for Later Builds)
 
-- Enabling full playable move sets and custom sprite sheets for the 9 preview roster fighters (*Kage-Oni*, *Aurelius Core*, *nyx-valkyrie*, *crate-titan*, *circuit-monk*, *vela-flux*, *iron-stamp*, *hazmat-zero*, *dock-empress*).
-- Multi-round best-of-3 tournament arcade ladder and stage hazards.
-- Online rollback netcode and gamepad remapping menu.
+- Playable move sets, custom silhouettes, and AI profiles for the 9 reserved roster fighters in `FUTURE_ROSTER_SLOTS`.
+- Synthesized sound effects / music and persistent win-streak save data.
+- Crouching attacks, throws, super meter consumption, and best-of-3 multi-round arcade ladders.
 
 ## License
 
