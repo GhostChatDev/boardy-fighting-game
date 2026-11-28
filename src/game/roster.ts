@@ -1,43 +1,69 @@
 export type MoveKey = 'light' | 'heavy' | 'upper' | 'special';
 export type Move = { name: string; damage: number; reach: number; startup: number; active: number; recovery: number; push: number; projectile?: boolean };
-export type FighterDef = { id: string; name: string; title: string; color: string; speed: number; moves: Record<MoveKey, Move>; look: 'box' | 'visor' };
+export type FighterLook = 'box' | 'visor' | 'oni' | 'origami';
+export type FighterDef = { id: string; name: string; title: string; color: string; speed: number; moves: Record<MoveKey, Move>; look: FighterLook };
 export const MOVE_KEYS: MoveKey[] = ['light', 'heavy', 'upper', 'special'];
-const moves = (volt = false): Record<MoveKey, Move> => ({
-  light: { name: volt ? 'Live wire' : 'Express jab', damage: 6, reach: 92, startup: 6, active: 4, recovery: 12, push: 16 },
-  heavy: { name: volt ? 'Crimson drive' : 'Stamp kick', damage: 13, reach: 119, startup: 15, active: 6, recovery: 24, push: 36 },
-  upper: { name: volt ? 'Visor rising' : 'Electric upper', damage: 16, reach: 87, startup: 12, active: 9, recovery: 29, push: 45 },
-  special: { name: volt ? 'Crimson surge' : 'Energy parcel', damage: 11, reach: 0, startup: 23, active: 1, recovery: 34, push: 28, projectile: true },
-});
+
+const movesFor = (look: FighterLook): Record<MoveKey, Move> => {
+  if (look === 'visor') {
+    return {
+      light: { name: 'Live wire', damage: 6, reach: 92, startup: 6, active: 4, recovery: 12, push: 16 },
+      heavy: { name: 'Crimson drive', damage: 13, reach: 119, startup: 15, active: 6, recovery: 24, push: 36 },
+      upper: { name: 'Visor rising', damage: 16, reach: 87, startup: 12, active: 9, recovery: 29, push: 45 },
+      special: { name: 'Crimson surge', damage: 11, reach: 0, startup: 23, active: 1, recovery: 34, push: 28, projectile: true },
+    };
+  }
+  if (look === 'oni') {
+    return {
+      light: { name: 'Shadow claw', damage: 7, reach: 96, startup: 5, active: 4, recovery: 11, push: 14 },
+      heavy: { name: 'Phantom slash', damage: 14, reach: 124, startup: 13, active: 6, recovery: 22, push: 34 },
+      upper: { name: 'Oni crescent', damage: 17, reach: 92, startup: 11, active: 8, recovery: 27, push: 42 },
+      special: { name: 'Violet shuriken', damage: 12, reach: 0, startup: 20, active: 1, recovery: 30, push: 26, projectile: true },
+    };
+  }
+  if (look === 'origami') {
+    return {
+      light: { name: 'Crane edge', damage: 8, reach: 102, startup: 7, active: 5, recovery: 14, push: 20 },
+      heavy: { name: 'Container crush', damage: 16, reach: 128, startup: 16, active: 7, recovery: 26, push: 44 },
+      upper: { name: 'Gilded pillar', damage: 18, reach: 96, startup: 13, active: 9, recovery: 30, push: 48 },
+      special: { name: 'Singularity beam', damage: 14, reach: 0, startup: 24, active: 1, recovery: 35, push: 34, projectile: true },
+    };
+  }
+  return {
+    light: { name: 'Express jab', damage: 6, reach: 92, startup: 6, active: 4, recovery: 12, push: 16 },
+    heavy: { name: 'Stamp kick', damage: 13, reach: 119, startup: 15, active: 6, recovery: 24, push: 36 },
+    upper: { name: 'Electric upper', damage: 16, reach: 87, startup: 12, active: 9, recovery: 29, push: 45 },
+    special: { name: 'Energy parcel', damage: 11, reach: 0, startup: 23, active: 1, recovery: 34, push: 28, projectile: true },
+  };
+};
+
 export const ROSTER: FighterDef[] = [
-  { id: 'boardy', name: 'Boardy', title: 'The last courier', color: '#38BDF8', speed: 238, moves: moves(), look: 'box' },
-  { id: 'volt', name: 'Volt Kazama', title: 'Crimson circuit', color: '#FF2A4B', speed: 258, moves: moves(true), look: 'visor' },
+  { id: 'boardy', name: 'Boardy', title: 'The last courier', color: '#38BDF8', speed: 4.9, look: 'box', moves: movesFor('box') },
+  { id: 'volt', name: 'Volt Kazama', title: 'Crimson visor brawler', color: '#FF2A4B', speed: 5.5, look: 'visor', moves: movesFor('visor') },
+  { id: 'kage-oni', name: 'Kage-Oni', title: 'Shredder ninja assassin', color: '#A855F7', speed: 5.9, look: 'oni', moves: movesFor('oni') },
+  { id: 'aurelius-core', name: 'Aurelius Core', title: 'Golden origami colossus', color: '#F59E0B', speed: 4.4, look: 'origami', moves: movesFor('origami') },
 ];
-// 9 additional original fighters from the 2012 Arcade Select Your Fighter reference photo, ready to be promoted to ROSTER.
-export type FutureFighterSlot = {
-  slot: number;
+
+export type FutureSlot = {
   id: string;
-  shortLabel: string;
   name: string;
   archetype: string;
-  accent: string;
-  secondary: string;
-  silhouette: 'kungfu' | 'dockworker' | 'brawler' | 'ballerina' | 'auditor' | 'shredder' | 'breakdancer' | 'dictator' | 'origami';
+  title?: string;
+  accentColor?: string;
+  playable: false;
 };
-export const FUTURE_ROSTER_SLOTS: FutureFighterSlot[] = [
-  { slot: 3, id: 'kungfu-girl', shortLabel: 'KUNG-FU GIRL', name: 'Red-Jacket Kung-Fu Courier Girl', archetype: 'High-Kick Express Rushdown', accent: '#EF4444', secondary: '#FBBF24', silhouette: 'kungfu' },
-  { slot: 4, id: 'dockworker', shortLabel: 'DOCKWORKER', name: 'Massive Dockworker', archetype: 'Caged-Helm Chain Grappler', accent: '#F59E0B', secondary: '#475569', silhouette: 'dockworker' },
-  { slot: 5, id: 'brawler', shortLabel: 'BRAWLER', name: 'Flame-Visor Street Brawler', archetype: 'Pyro Hoodie Pressure Fighter', accent: '#FF5500', secondary: '#DC2626', silhouette: 'brawler' },
-  { slot: 6, id: 'ballerina', shortLabel: 'BALLERINA', name: 'White-and-Gold Cyber-Ballerina Android', archetype: 'Gyro-Pirouette Zoning Android', accent: '#FDE047', secondary: '#F8FAFC', silhouette: 'ballerina' },
-  { slot: 7, id: 'auditor', shortLabel: 'AUDITOR', name: 'Flat-Top Military Auditor', archetype: 'Clipboard & Holster Tactician', accent: '#65A30D', secondary: '#365314', silhouette: 'auditor' },
-  { slot: 8, id: 'shredder', shortLabel: 'SHREDDER', name: 'Neon Capoeira Shredder Ninja', archetype: 'Twin-Blade Violet Shinobi', accent: '#A855F7', secondary: '#4A2E74', silhouette: 'shredder' },
-  { slot: 9, id: 'breakdancer', shortLabel: 'BREAKDANCER', name: 'Neon Capoeira Breakdancer', archetype: 'Masked Rhythm Kick Specialist', accent: '#C026D3', secondary: '#311042', silhouette: 'breakdancer' },
-  { slot: 10, id: 'dictator', shortLabel: 'DICTATOR', name: 'Executive Board Dictator', archetype: 'Iron-Suit Corporate Overlord', accent: '#DC2626', secondary: '#1E293B', silhouette: 'dictator' },
-  { slot: 11, id: 'origami', shortLabel: 'ORIGAMI', name: 'Golden Origami Boss', archetype: 'Low-Poly Solar Singularity Boss', accent: '#FACC15', secondary: '#F59E0B', silhouette: 'origami' },
+
+export const FUTURE_ROSTER_SLOTS: FutureSlot[] = [
+  { id: 'kage-oni', name: 'Kage-Oni', archetype: 'Phase 2 Unlocked — Shredder Ninja', title: 'Violet flame dual-claw rushdown', accentColor: '#A855F7', playable: false },
+  { id: 'kung-fu-girl', name: 'Mei-Lin', archetype: 'Kung-Fu Courier Girl', title: 'Rapid kick combinations', accentColor: '#EF4444', playable: false },
+  { id: 'dockworker', name: 'Iron Hull', archetype: 'Caged-Helmet Dockworker', title: 'Chain-anchor command grappler', accentColor: '#F97316', playable: false },
+  { id: 'brawler', name: 'Blaze-9', archetype: 'Street Hoodie Brawler', title: 'Close-range rushdown bruiser', accentColor: '#FB7185', playable: false },
+  { id: 'ballerina', name: 'Seraph-07', archetype: 'White-Gold Cyber Ballerina', title: 'Spinning blade acrobat', accentColor: '#FDE047', playable: false },
+  { id: 'auditor', name: 'Col. Vance', archetype: 'Flat-Top Military Auditor', title: 'Tactical counter striker', accentColor: '#34D399', playable: false },
+  { id: 'breakdancer', name: 'Pulse-X', archetype: 'Neon Capoeira Breakdancer', title: 'Low-profile rhythm fighter', accentColor: '#38BDF8', playable: false },
+  { id: 'dictator', name: 'Director Vex', archetype: 'Executive Syndicate Boss', title: 'Telekinetic cape oppressor', accentColor: '#C084FC', playable: false },
+  { id: 'aurelius-core', name: 'Aurelius Core', archetype: 'Phase 2 Unlocked — Golden Origami Boss', title: 'Vortex beam & crane pillars', accentColor: '#F59E0B', playable: false },
 ];
-export const FUTURE_SLOTS = FUTURE_ROSTER_SLOTS.length;
-export const PALETTE = {
-  bg: '#090D16', surface: '#111827', steel: '#1E293B', border: '#334155', text: '#F8FAFC', muted: '#94A3B8',
-  boardy: '#38BDF8', box: '#C89664', boxDark: '#A47449', volt: '#FF2A4B', neon: '#22FF66',
-  gold: '#F59E0B', health: '#10B981', danger: '#EF4444', suit: '#1E2433', tie: '#DC2626',
-  shoe: '#5C3A21', denim: '#2B3648', purple: '#4A2E74', black: '#0B101B',
-};
+
+export const FUTURE_SLOTS = FUTURE_ROSTER_SLOTS.map((s) => `${s.name} (${s.archetype})`);
+export const getFighter = (id: string): FighterDef => ROSTER.find((f) => f.id === id) ?? ROSTER[0];

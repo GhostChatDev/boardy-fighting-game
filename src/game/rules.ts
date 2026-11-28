@@ -19,6 +19,10 @@ export type FighterState = {
   vy: number;
   facing: 1 | -1;
   hp: number;
+  superGauge: number;
+  superActive: boolean;
+  combo: number;
+  comboFrames: number;
   blocking: boolean;
   attack: MoveKey | null;
   attackFrame: number;
@@ -66,6 +70,10 @@ export type MatchState = {
   statusText: string;
   vsCpu: boolean;
   seed: number;
+  round: number;
+  wins: [number, number];
+  roundScored: boolean;
+  matchWinner: 'p1' | 'p2' | null;
 };
 
 export function emptyInput(): InputState {
@@ -81,6 +89,10 @@ function makeFighter(def: FighterDef, x: number, facing: 1 | -1): FighterState {
     vy: 0,
     facing,
     hp: MAX_HP,
+    superGauge: 0,
+    superActive: false,
+    combo: 0,
+    comboFrames: 0,
     blocking: false,
     attack: null,
     attackFrame: 0,
@@ -114,6 +126,10 @@ export function createMatch(p1Id = 'boardy', p2Id = 'volt', vsCpu = true, seed =
     statusText: 'FIGHT!',
     vsCpu,
     seed,
+    round: 1,
+    wins: [0, 0],
+    roundScored: false,
+    matchWinner: null,
   };
 }
 function nextRand(state: MatchState): number {
@@ -187,6 +203,8 @@ export function computeCpuInput(state: MatchState): InputState {
 function applyHit(state: MatchState, attackerIdx: 0 | 1, target: FighterState, damage: number, push: number, moveName: string) {
   const attacker = state.fighters[attackerIdx];
   const dir = attacker.x <= target.x ? 1 : -1;
+  attacker.superGauge = Math.min(100, attacker.superGauge + 14);
+  target.superGauge = Math.min(100, target.superGauge + 8);
   if (target.blocking && target.y >= STAGE.floor) {
     const chip = Math.max(1, Math.floor(damage * 0.2));
     target.hp = Math.max(0, target.hp - chip);
@@ -196,6 +214,8 @@ function applyHit(state: MatchState, attackerIdx: 0 | 1, target: FighterState, d
     state.statusText = `${target.def.name} BLOCKED ${moveName}!`;
     spawnSpark(state, (attacker.x + target.x) / 2, target.y - 75, '#F59E0B', 'GUARD');
   } else {
+    attacker.combo = attacker.comboFrames > 0 ? attacker.combo + 1 : 1;
+    attacker.comboFrames = 90;
     target.hp = Math.max(0, target.hp - damage);
     target.hitstun = 16;
     target.flash = 6;
@@ -240,6 +260,8 @@ export function stepMatch(state: MatchState, p1Input: InputState, p2Input?: Inpu
     else if (f.jumpBuffer > 0) f.jumpBuffer -= 1;
 
     if (!f.attack) f.facing = f.x <= other.x ? 1 : -1;
+    if (f.comboFrames > 0) f.comboFrames -= 1;
+    else f.combo = 0;
     if (f.flash > 0) f.flash -= 1;
     if (f.hitstun > 0) { f.hitstun -= 1; continue; }
     if (f.blockstun > 0) { f.blockstun -= 1; continue; }
@@ -251,6 +273,8 @@ export function stepMatch(state: MatchState, p1Input: InputState, p2Input?: Inpu
 
     if (!f.attack && f.queuedAttack && !f.blocking) {
       f.attack = f.queuedAttack;
+      f.superActive = f.attack === 'special' && f.superGauge >= 100;
+      if (f.superActive) f.superGauge = 0;
       f.queuedAttack = null;
       f.attackFrame = 0;
       f.hitConfirmed = false;
@@ -265,14 +289,14 @@ export function stepMatch(state: MatchState, p1Input: InputState, p2Input?: Inpu
       }
       if (m.projectile && f.attackFrame === m.startup && !f.hitConfirmed) {
         f.hitConfirmed = true;
-        spawnProjectile(state, idx, f, m.damage, m.push);
+        spawnProjectile(state, idx, f, m.damage * (f.superActive ? 2 : 1), m.push);
         state.statusText = `${f.def.name}: ${m.name}!`;
       } else if (!m.projectile && !f.hitConfirmed && f.attackFrame >= m.startup && f.attackFrame < m.startup + m.active) {
         const reachX = Math.abs(f.x - other.x);
         const reachY = Math.abs(f.y - other.y);
         if (reachX <= m.reach && reachY <= 95) {
           f.hitConfirmed = true;
-          applyHit(state, idx, other, m.damage, m.push, m.name);
+          applyHit(state, idx, other, m.damage * (f.superActive ? 2 : 1), m.push, f.superActive ? `SUPER ${m.name}` : m.name);
         }
       }
       if (f.attackFrame >= m.startup + m.active + m.recovery) {
