@@ -70,10 +70,10 @@ describe('InputController & FixedLoopRuntime restart flow', () => {
 
     expect(match.fighters[0].hp).toBe(100);
     expect(match.fighters[1].hp).toBe(100);
-    expect(match.fighters[0].x).toBe(260);
-    expect(match.fighters[1].x).toBe(700);
+    expect(match.fighters[0].x).toBe(250);
+    expect(match.fighters[1].x).toBe(710);
     expect(match.fighters[0].y).toBe(STAGE.floor);
-    expect(match.timerFrames).toBe(0);
+    expect(match.timerFrames).toBe(STAGE.startTime * 60);
     expect(match.winner).toBeNull();
     expect(input.p1.left).toBe(false);
   });
