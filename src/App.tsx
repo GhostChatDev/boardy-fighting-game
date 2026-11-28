@@ -1,46 +1,37 @@
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  FUTURE_ROSTER_SLOTS,
-  FighterId,
-  MoveKey,
-  PLAYABLE_FIGHTERS,
-  PLAYABLE_ORDER,
-} from './game/roster';
-import {
-  MatchState,
-  STAGE,
-  createMatch,
-  emptyInput,
-  resetMatch,
-} from './game/rules';
-import { renderArena } from './game/render';
+import { FUTURE_SLOTS, MoveKey, ROSTER } from './game/roster';
+import { MAX_HP, MatchState, STAGE, createMatch } from './game/rules';
+import { drawArena } from './game/render';
 import { FixedLoopRuntime } from './game/runtime';
 import { InputController } from './game/input';
 
 type ScreenMode = 'title' | 'select' | 'fight';
 
-export function App(): React.ReactElement {
+const FUTURE_CONCEPTS = [
+  { slot: 3, name: 'Kage-Oni', role: 'Purple-Flame Claw Assassin (Concept Reference #2)', color: '#C026D3' },
+  { slot: 4, name: 'Slot #4 — Reserved', role: 'Original Fighter Slot (Extend in src/game/roster.ts)', color: '#64748B' },
+  { slot: 5, name: 'Slot #5 — Reserved', role: 'Original Fighter Slot (Extend in src/game/roster.ts)', color: '#64748B' },
+  { slot: 6, name: 'Slot #6 — Reserved', role: 'Original Fighter Slot (Extend in src/game/roster.ts)', color: '#64748B' },
+  { slot: 7, name: 'Slot #7 — Reserved', role: 'Original Fighter Slot (Extend in src/game/roster.ts)', color: '#64748B' },
+  { slot: 8, name: 'Slot #8 — Reserved', role: 'Original Fighter Slot (Extend in src/game/roster.ts)', color: '#64748B' },
+  { slot: 9, name: 'Slot #9 — Reserved', role: 'Original Fighter Slot (Extend in src/game/roster.ts)', color: '#64748B' },
+  { slot: 10, name: 'Slot #10 — Reserved', role: 'Original Fighter Slot (Extend in src/game/roster.ts)', color: '#64748B' },
+  { slot: 11, name: 'Aurelius Core', role: 'Golden Origami-Container Singularity Boss (Concept Reference #4)', color: '#F59E0B' },
+].slice(0, FUTURE_SLOTS);
+
+export function PlayableApp(): React.ReactElement {
   const [screen, setScreen] = useState<ScreenMode>('title');
-  const [p1Id, setP1Id] = useState<FighterId>('boardy');
-  const [p2Id, setP2Id] = useState<FighterId>('volt');
-  const [aiEnabled, setAiEnabled] = useState<boolean>(true);
+  const [p1Id, setP1Id] = useState<string>('boardy');
+  const [p2Id, setP2Id] = useState<string>('volt');
+  const [vsCpu, setVsCpu] = useState<boolean>(true);
   const [paused, setPaused] = useState<boolean>(false);
-  const [hudSnapshot, setHudSnapshot] = useState<{
-    p1Hp: number;
-    p1Max: number;
-    p2Hp: number;
-    p2Max: number;
-    timer: number;
-    winner: string | null;
-    lastEvent: string;
-  }>({
-    p1Hp: PLAYABLE_FIGHTERS.boardy.maxHealth,
-    p1Max: PLAYABLE_FIGHTERS.boardy.maxHealth,
-    p2Hp: PLAYABLE_FIGHTERS.volt.maxHealth,
-    p2Max: PLAYABLE_FIGHTERS.volt.maxHealth,
-    timer: 99,
-    winner: null,
-    lastEvent: 'Select your fighter or skip the intro to enter Sector 7.',
+  const [reducedMotion, setReducedMotion] = useState<boolean>(false);
+  const [hud, setHud] = useState({
+    p1Hp: MAX_HP,
+    p2Hp: MAX_HP,
+    timerSeconds: STAGE.startTime,
+    winner: null as MatchState['winner'],
+    statusText: 'Select your fighter or skip the intro to enter Warehouse Sector 7.',
   });
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -48,8 +39,18 @@ export function App(): React.ReactElement {
   const runtimeRef = useRef<FixedLoopRuntime>(new FixedLoopRuntime());
   const inputRef = useRef<InputController>(new InputController());
 
-  const startFight = (first: FighterId = p1Id, second: FighterId = p2Id, vsCpu: boolean = aiEnabled) => {
-    const fresh = createMatch(first, second, vsCpu);
+  const syncHud = (m: MatchState) => {
+    setHud({
+      p1Hp: Math.max(0, Math.round(m.fighters[0].hp)),
+      p2Hp: Math.max(0, Math.round(m.fighters[1].hp)),
+      timerSeconds: Math.max(0, Math.ceil(m.timerFrames / 60)),
+      winner: m.winner,
+      statusText: m.statusText,
+    });
+  };
+
+  const startFight = (first = p1Id, second = p2Id, cpu = vsCpu) => {
+    const fresh = createMatch(first, second, cpu);
     matchRef.current = fresh;
     runtimeRef.current.resetClock();
     inputRef.current.clearAll();
@@ -59,29 +60,18 @@ export function App(): React.ReactElement {
   };
 
   const handleRestart = () => {
-    resetMatch(matchRef.current);
+    const fresh = createMatch(p1Id, p2Id, vsCpu);
+    matchRef.current = fresh;
     runtimeRef.current.resetClock();
     inputRef.current.clearAll();
     setPaused(false);
-    syncHud(matchRef.current);
-  };
-
-  const syncHud = (m: MatchState) => {
-    setHudSnapshot({
-      p1Hp: Math.max(0, Math.round(m.fighters[0].hp)),
-      p1Max: m.fighters[0].maxHp,
-      p2Hp: Math.max(0, Math.round(m.fighters[1].hp)),
-      p2Max: m.fighters[1].maxHp,
-      timer: m.timerSeconds,
-      winner: m.winner,
-      lastEvent: m.lastEvent,
-    });
+    syncHud(fresh);
   };
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) {
-        if (screen === 'fight') e.preventDefault();
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key) && screen === 'fight') {
+        e.preventDefault();
       }
       inputRef.current.handleKeyDown(e.key, (action) => {
         if (action === 'skip' && screen === 'title') {
@@ -93,59 +83,52 @@ export function App(): React.ReactElement {
         }
       });
     };
-
     const onKeyUp = (e: KeyboardEvent) => {
       inputRef.current.handleKeyUp(e.key);
     };
-
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
     return () => {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
     };
-  }, [screen, p1Id, p2Id, aiEnabled]);
+  }, [screen, p1Id, p2Id, vsCpu]);
 
   useEffect(() => {
     if (screen !== 'fight') return;
     let rafId = 0;
+
+    const renderFrame = () => {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        drawArena(ctx, matchRef.current, reducedMotion);
+      }
+    };
 
     const tick = (now: number) => {
       const steps = runtimeRef.current.advance(
         now,
         matchRef.current,
         inputRef.current.p1,
-        matchRef.current.aiEnabled ? undefined : inputRef.current.p2,
+        matchRef.current.vsCpu ? undefined : inputRef.current.p2,
         paused
       );
-
-      const canvas = canvasRef.current;
-      if (canvas) {
-        const ctx = canvas.getContext('2d');
-        if (ctx) {
-          renderArena(ctx, matchRef.current);
-        }
-      }
-
+      renderFrame();
       if (steps > 0) {
         syncHud(matchRef.current);
       }
-
       rafId = window.requestAnimationFrame(tick);
     };
 
-    const initialCanvas = canvasRef.current;
-    if (initialCanvas) {
-      const ctx = initialCanvas.getContext('2d');
-      if (ctx) renderArena(ctx, matchRef.current);
-    }
-
+    renderFrame();
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, [screen, paused]);
+  }, [screen, paused, reducedMotion]);
 
-  const p1Data = PLAYABLE_FIGHTERS[p1Id];
-  const p2Data = PLAYABLE_FIGHTERS[p2Id];
+  const p1Def = ROSTER.find((r) => r.id === p1Id) ?? ROSTER[0];
+  const p2Def = ROSTER.find((r) => r.id === p2Id) ?? ROSTER[1] ?? ROSTER[0];
   const bindHold = (btn: 'left' | 'right' | 'jump' | 'block') => ({
     onPointerDown: (e: React.PointerEvent) => {
       e.preventDefault();
@@ -170,33 +153,29 @@ export function App(): React.ReactElement {
   });
 
   return (
-    <div className="app-shell">
+    <main className="app-shell">
       <header className="top-nav">
         <div className="brand-group">
           <span className="brand-badge">SECTOR 7</span>
           <h1 className="brand-title">The Last Parcel Stands — Boardy Fighting Game</h1>
         </div>
         <nav className="nav-actions" aria-label="Game screens">
-          <button
-            type="button"
-            className="btn"
-            onClick={() => setScreen('title')}
-          >
+          <button type="button" className="btn" onClick={() => setScreen('title')}>
             Story Intro
           </button>
-          <button
-            type="button"
-            className="btn"
-            onClick={() => setScreen('select')}
-          >
-            Fighter Select
+          <button type="button" className="btn" onClick={() => setScreen('select')}>
+            Character Select
+          </button>
+          <button type="button" className="btn btn-primary" onClick={() => startFight(p1Id, p2Id, vsCpu)}>
+            Play Warehouse Arena
           </button>
           <button
             type="button"
-            className="btn btn-primary"
-            onClick={() => startFight(p1Id, p2Id, aiEnabled)}
+            className="btn"
+            aria-pressed={reducedMotion}
+            onClick={() => setReducedMotion((v) => !v)}
           >
-            Enter Warehouse Fight
+            Motion: {reducedMotion ? 'Reduced' : 'Full'}
           </button>
         </nav>
       </header>
@@ -204,54 +183,46 @@ export function App(): React.ReactElement {
       {screen === 'title' && (
         <section className="story-panel" aria-labelledby="story-title">
           <div>
-            <span className="story-kicker">Original 2D Arcade Fighter Prototype</span>
+            <span className="story-kicker">Original 2D Fighting Game Prototype</span>
             <h2 id="story-title" className="story-headline">
-              The Last Parcel Stands
+              The Last Parcel Stands.
             </h2>
             <div className="story-beats">
               <p className="story-beat">
-                <strong>Setup:</strong> Boardy, a mild-mannered courier wearing a smiling cardboard box helmet and crisp navy suit, clocks in for the midnight shift at Automated Fulfillment Warehouse Sector 7.
+                <strong>SETUP:</strong> Every midnight inside Sector 7&apos;s automated freight warehouse, an anonymous courier known only as Boardy straps on a corrugated smile and steps into the underground Iron Waybill tournament to keep the district&apos;s independent couriers free.
               </p>
               <p className="story-beat">
-                <strong>Trouble:</strong> Rogue cyber-brawlers led by Volt Kazama storm the shipping floor to hijack the central cargo core, turning the conveyor bay into an underground fighting pit.
+                <strong>TROUBLE:</strong> When neon-visor street prodigy Volt Kazama storms the dock to seize the master routing core, the warehouse lockdown traps eleven fighters inside a single steel cage.
               </p>
               <p className="story-beat story-turn">
-                <strong>Turn:</strong> The mystery parcel Boardy swore to protect is the warehouse&apos;s master override core—and it channels high-voltage courier arts through his cardboard helm: The Last Parcel Stands.
+                <strong>TURN:</strong> The parcel ticking inside Boardy&apos;s own cardboard helm isn&apos;t cargo at all—it is the warehouse&apos;s living ignition key, and it only opens for whoever is still standing at dawn. <strong>The Last Parcel Stands.</strong>
               </p>
             </div>
             <div className="nav-actions">
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={() => setScreen('select')}
-              >
-                Skip Intro / Choose Fighter (Enter / Tap)
+              <button type="button" className="btn btn-primary" onClick={() => setScreen('select')}>
+                Skip Story / Character Select (Enter / Tap)
               </button>
-              <button
-                type="button"
-                className="btn"
-                onClick={() => startFight('boardy', 'volt', true)}
-              >
-                Quick Fight Now
+              <button type="button" className="btn" onClick={() => startFight('boardy', 'volt', true)}>
+                Start Instant Fight
               </button>
             </div>
           </div>
 
           <aside className="story-preview-card" aria-label="Prototype Matchup Summary">
-            <div className="story-preview-title">Featured Warehouse Clash</div>
+            <div className="story-preview-title">Warehouse Sector 7 Clash</div>
             <div className="story-vs-row">
               <div className="mini-fighter">
-                <span className="mini-fighter-name" style={{ color: '#c89d66' }}>Boardy</span>
-                <span className="mini-fighter-role">Shoto / Electric Dash Hybrid</span>
+                <span className="mini-fighter-name" style={{ color: '#38BDF8' }}>Boardy</span>
+                <span className="mini-fighter-role">The last courier · Shoto / Electric Dash</span>
               </div>
               <span className="vs-pill">VS</span>
               <div className="mini-fighter" style={{ textAlign: 'right' }}>
-                <span className="mini-fighter-name" style={{ color: '#ff2a4b' }}>Volt Kazama</span>
-                <span className="mini-fighter-role">Cyber-Street Rushdown</span>
+                <span className="mini-fighter-name" style={{ color: '#FF2A4B' }}>Volt Kazama</span>
+                <span className="mini-fighter-role">Crimson circuit · Neon Brawler</span>
               </div>
             </div>
             <p style={{ fontSize: 13, color: '#9ba8bc', lineHeight: 1.5 }}>
-              Press <strong>Enter</strong> or <strong>Space</strong> or tap <strong>Skip Intro</strong> to pick your fighter, or launch directly into the Warehouse Sector 7 arena.
+              Press <strong>Enter</strong> or <strong>Space</strong> or tap <strong>Skip Story</strong> to choose between Boardy and Volt Kazama, or jump straight into the Sector 7 Warehouse arena.
             </p>
           </aside>
         </section>
@@ -262,10 +233,10 @@ export function App(): React.ReactElement {
           <div className="select-header">
             <div>
               <h2 id="select-heading" style={{ fontSize: 22, fontWeight: 900 }}>
-                Character Select — Playable Prototype Roster (2 / 11 Active)
+                Character Select — Playable Roster (2 Playable + {FUTURE_SLOTS} Reserved Slots)
               </h2>
               <p style={{ fontSize: 13, color: '#9ba8bc' }}>
-                Choose Player 1 and opponent, toggle CPU or 2P local keyboard, then launch the Warehouse Arena.
+                Select Player 1 fighter, toggle CPU or Local 2P Keyboard mode, and enter the Sector 7 Warehouse Arena.
               </p>
             </div>
             <div className="nav-actions">
@@ -273,72 +244,60 @@ export function App(): React.ReactElement {
                 type="button"
                 className="btn"
                 onClick={() => {
-                  const nextP1: FighterId = p1Id === 'boardy' ? 'volt' : 'boardy';
-                  const nextP2: FighterId = nextP1 === 'boardy' ? 'volt' : 'boardy';
+                  const nextP1 = p1Id === 'boardy' ? 'volt' : 'boardy';
+                  const nextP2 = nextP1 === 'boardy' ? 'volt' : 'boardy';
                   setP1Id(nextP1);
                   setP2Id(nextP2);
                 }}
               >
-                Swap Sides ({PLAYABLE_FIGHTERS[p1Id].name} vs {PLAYABLE_FIGHTERS[p2Id].name})
+                Swap Fighters ({p1Def.name} vs {p2Def.name})
               </button>
-              <button
-                type="button"
-                className="btn"
-                onClick={() => setAiEnabled((v) => !v)}
-              >
-                Opponent: {aiEnabled ? 'CPU Brawler' : 'Local 2P Keyboard'}
+              <button type="button" className="btn" onClick={() => setVsCpu((v) => !v)}>
+                Mode: {vsCpu ? '1P vs CPU' : '2P Local Keyboard'}
               </button>
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={() => startFight(p1Id, p2Id, aiEnabled)}
-              >
-                Start Warehouse Match
+              <button type="button" className="btn btn-primary" onClick={() => startFight(p1Id, p2Id, vsCpu)}>
+                Start Fight in Warehouse
               </button>
             </div>
           </div>
 
           <div className="playable-grid">
-            {PLAYABLE_ORDER.map((id) => {
-              const f = PLAYABLE_FIGHTERS[id];
-              const isP1 = p1Id === id;
+            {ROSTER.map((f) => {
+              const isP1 = p1Id === f.id;
               return (
                 <button
-                  key={id}
+                  key={f.id}
                   type="button"
                   className={`fighter-card ${isP1 ? 'selected' : ''}`}
                   onClick={() => {
-                    setP1Id(id);
-                    setP2Id(id === 'boardy' ? 'volt' : 'boardy');
+                    setP1Id(f.id);
+                    setP2Id(f.id === 'boardy' ? 'volt' : 'boardy');
                   }}
                 >
                   <div className="fighter-card-top">
-                    <span className="fighter-name" style={{ color: f.palette.primary }}>
+                    <span className="fighter-name" style={{ color: f.color }}>
                       {f.name}
                     </span>
                     <span className="fighter-archetype">
-                      {isP1 ? 'PLAYER 1' : 'OPPONENT'} · {f.archetype}
+                      {isP1 ? 'PLAYER 1' : 'OPPONENT'} · {f.title}
                     </span>
                   </div>
-                  <p style={{ fontSize: 13, color: '#dce4f0', lineHeight: 1.45 }}>
-                    {f.bio}
-                  </p>
                   <div className="move-list">
                     <div className="move-chip">
-                      <span>1. {f.moves.light.name}</span>
-                      <small>{f.moves.light.damage} dmg · Fast</small>
+                      <span>LP: {f.moves.light.name}</span>
+                      <small>{f.moves.light.damage} dmg · Fast Jab</small>
                     </div>
                     <div className="move-chip">
-                      <span>2. {f.moves.heavy.name}</span>
-                      <small>{f.moves.heavy.damage} dmg · Strike</small>
+                      <span>HP: {f.moves.heavy.name}</span>
+                      <small>{f.moves.heavy.damage} dmg · Heavy Strike</small>
                     </div>
                     <div className="move-chip">
-                      <span>3. {f.moves.upper.name}</span>
-                      <small>{f.moves.upper.damage} dmg · Launcher</small>
+                      <span>UP: {f.moves.upper.name}</span>
+                      <small>{f.moves.upper.damage} dmg · Rising Upper</small>
                     </div>
                     <div className="move-chip">
-                      <span>4. {f.moves.special.name}</span>
-                      <small>{f.moves.special.damage} dmg · Signature</small>
+                      <span>SP: {f.moves.special.name}</span>
+                      <small>{f.moves.special.damage} dmg · Projectile</small>
                     </div>
                   </div>
                 </button>
@@ -348,29 +307,180 @@ export function App(): React.ReactElement {
 
           <div className="future-roster-box">
             <div className="future-roster-title">
-              Extensible Roster Architecture — 9 Reserved Original Fighter Slots (Planned Roster)
+              Extensible Roster Architecture — {FUTURE_SLOTS} Additional Fighter Slots (Not Yet Playable in v0.1)
             </div>
             <div className="future-grid">
-              {FUTURE_ROSTER_SLOTS.map((slot) => (
-                <div key={slot.id} className="future-slot">
+              {FUTURE_CONCEPTS.map((slot) => (
+                <div key={slot.slot} className="future-slot">
                   <div className="future-slot-name">
                     <span
                       style={{
                         width: 10,
                         height: 10,
                         borderRadius: '50%',
-                        background: slot.accent,
+                        background: slot.color,
                         display: 'inline-block',
                       }}
                     />
                     {slot.name}
                   </div>
-                  <div className="future-slot-role">
-                    {slot.archetype} · {slot.status}
-                  </div>
+                  <div className="future-slot-role">{slot.role}</div>
                 </div>
               ))}
             </div>
           </div>
         </section>
       )}
+      {screen === 'fight' && (
+        <section className="arena-layout" aria-label="Sector 7 Warehouse Fight Arena">
+          <div className="hud-bar">
+            <div className="fighter-hud">
+              <div className="hud-meta">
+                <span style={{ color: p1Def.color }}>P1 · {p1Def.name}</span>
+                <span className="hp-num">{hud.p1Hp} / {MAX_HP} HP</span>
+              </div>
+              <div className="hp-track" role="progressbar" aria-label={`${p1Def.name} health`} aria-valuenow={hud.p1Hp} aria-valuemin={0} aria-valuemax={MAX_HP}>
+                <div
+                  className="hp-fill"
+                  style={{
+                    width: `${(hud.p1Hp / MAX_HP) * 100}%`,
+                    background: hud.p1Hp > 50 ? '#10B981' : hud.p1Hp > 25 ? '#F59E0B' : '#EF4444',
+                  }}
+                />
+              </div>
+            </div>
+
+            <div className="timer-box" aria-label="Match timer">
+              <div className="timer-value">{hud.timerSeconds}</div>
+              <div className="timer-label">TIME</div>
+            </div>
+
+            <div className="fighter-hud right">
+              <div className="hud-meta">
+                <span className="hp-num">{hud.p2Hp} / {MAX_HP} HP</span>
+                <span style={{ color: p2Def.color }}>{vsCpu ? 'CPU' : 'P2'} · {p2Def.name}</span>
+              </div>
+              <div className="hp-track" role="progressbar" aria-label={`${p2Def.name} health`} aria-valuenow={hud.p2Hp} aria-valuemin={0} aria-valuemax={MAX_HP}>
+                <div
+                  className="hp-fill"
+                  style={{
+                    width: `${(hud.p2Hp / MAX_HP) * 100}%`,
+                    background: hud.p2Hp > 50 ? '#10B981' : hud.p2Hp > 25 ? '#F59E0B' : '#EF4444',
+                  }}
+                />
+              </div>
+            </div>
+          </div>
+
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: 8,
+              background: '#131923',
+              border: '1px solid #2e3a4b',
+              borderRadius: 6,
+              padding: '6px 12px',
+              fontSize: 13,
+            }}
+          >
+            <span style={{ fontWeight: 700, color: '#dce4f0' }}>Status: {hud.statusText}</span>
+            <div className="nav-actions">
+              <button type="button" className="btn" onClick={() => setPaused((p) => !p)}>
+                {paused ? 'Resume (P)' : 'Pause (P)'}
+              </button>
+              <button type="button" className="btn btn-danger" onClick={handleRestart}>
+                Restart Match (R)
+              </button>
+              <button type="button" className="btn" onClick={() => setScreen('select')}>
+                Change Fighter
+              </button>
+            </div>
+          </div>
+
+          <div className="canvas-frame">
+            <canvas
+              ref={canvasRef}
+              width={STAGE.width}
+              height={STAGE.height}
+              className="arena-canvas"
+              aria-label="Warehouse Sector 7 combat canvas"
+            />
+            {(hud.winner || paused) && (
+              <div className="match-banner" role="dialog" aria-live="polite">
+                <h2>{paused && !hud.winner ? 'MATCH PAUSED' : hud.statusText}</h2>
+                <p style={{ color: '#9ba8bc', fontSize: 14 }}>
+                  {hud.winner
+                    ? 'Tap Restart Match or press R to fight again immediately.'
+                    : 'Tap Resume or Restart Match below.'}
+                </p>
+                <div className="nav-actions">
+                  {paused && !hud.winner && (
+                    <button type="button" className="btn btn-primary" onClick={() => setPaused(false)}>
+                      Resume Fight
+                    </button>
+                  )}
+                  <button type="button" className="btn btn-primary" onClick={handleRestart}>
+                    Restart Match Now
+                  </button>
+                  <button type="button" className="btn" onClick={() => setScreen('select')}>
+                    Back to Character Select
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="controls-dock" aria-label="Non-overlapping touch and click controls">
+            <div className="dock-cluster">
+              <div className="dock-label">Movement, Jump &amp; Block (Keys: A / D / W / S)</div>
+              <div className="pad-grid">
+                <button type="button" className="ctrl-btn" {...bindHold('left')}>
+                  <span>◀ LEFT</span>
+                  <small>Key: A</small>
+                </button>
+                <button type="button" className="ctrl-btn" {...bindHold('right')}>
+                  <span>RIGHT ▶</span>
+                  <small>Key: D</small>
+                </button>
+                <button type="button" className="ctrl-btn" {...bindHold('jump')}>
+                  <span>▲ JUMP</span>
+                  <small>Key: W</small>
+                </button>
+                <button type="button" className="ctrl-btn" {...bindHold('block')}>
+                  <span>BLOCK</span>
+                  <small>Key: S / Shift</small>
+                </button>
+              </div>
+            </div>
+
+            <div className="dock-cluster">
+              <div className="dock-label">Four Attack Buttons (Keys: J / K / U / I or Z / X / C / V)</div>
+              <div className="attack-grid">
+                <button type="button" className="ctrl-btn" {...bindAttack('light')}>
+                  <span>1. Light ({p1Def.moves.light.name})</span>
+                  <small>Key: J / Z · {p1Def.moves.light.damage} dmg</small>
+                </button>
+                <button type="button" className="ctrl-btn" {...bindAttack('heavy')}>
+                  <span>2. Heavy ({p1Def.moves.heavy.name})</span>
+                  <small>Key: K / X · {p1Def.moves.heavy.damage} dmg</small>
+                </button>
+                <button type="button" className="ctrl-btn" {...bindAttack('upper')}>
+                  <span>3. Upper ({p1Def.moves.upper.name})</span>
+                  <small>Key: U / C · {p1Def.moves.upper.damage} dmg</small>
+                </button>
+                <button type="button" className="ctrl-btn special-btn" {...bindAttack('special')}>
+                  <span>4. Special ({p1Def.moves.special.name})</span>
+                  <small>Key: I / V · {p1Def.moves.special.damage} dmg</small>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+    </main>
+  );
+}
+export default PlayableApp;
