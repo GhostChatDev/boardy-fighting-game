@@ -269,6 +269,8 @@ export function PlayableApp(): React.ReactElement {
                   key={f.id}
                   type="button"
                   className={`fighter-card ${isP1 ? 'selected' : ''}`}
+                  aria-pressed={isP1}
+                  aria-label={`Select ${f.name} as Player 1`}
                   onClick={() => {
                     setP1Id(f.id);
                     setP2Id(f.id === 'boardy' ? 'volt' : 'boardy');
