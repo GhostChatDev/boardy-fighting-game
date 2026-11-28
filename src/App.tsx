@@ -74,9 +74,12 @@ export function PlayableApp(): React.ReactElement {
     const onKeyUp = (e: KeyboardEvent) => {
       inputRef.current.handleKeyUp(e.key);
     };
+    const onBlur = () => inputRef.current.clearAll();
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onBlur);
     return () => {
+      window.removeEventListener('blur', onBlur);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
     };
@@ -96,6 +99,7 @@ export function PlayableApp(): React.ReactElement {
     };
 
     const tick = (now: number) => {
+      inputRef.current.pollGamepad();
       const steps = runtimeRef.current.advance(
         now,
         matchRef.current,
