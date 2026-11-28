@@ -21,8 +21,20 @@ export function drawArena(ctx: CanvasRenderingContext2D, state: MatchState, redu
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, w, h);
 
-  // Violet industrial ceiling tube lights (inspired by warehouse reference)
-  ctx.strokeStyle = '#C026D3';
+  // Cyan industrial ceiling tubes and teal spotlights.
+  for (const x of [120, 480, 840]) {
+    const beam = ctx.createLinearGradient(x, 60, x, STAGE.floor);
+    beam.addColorStop(0, 'rgba(56,189,248,0.18)');
+    beam.addColorStop(1, 'rgba(56,189,248,0)');
+    ctx.fillStyle = beam;
+    ctx.beginPath();
+    ctx.moveTo(x - 12, 60);
+    ctx.lineTo(x + 100, STAGE.floor);
+    ctx.lineTo(x - 100, STAGE.floor);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.strokeStyle = '#38BDF8';
   ctx.lineWidth = 4;
   ctx.beginPath();
   ctx.moveTo(40, 46);
@@ -99,11 +111,55 @@ export function drawArena(ctx: CanvasRenderingContext2D, state: MatchState, redu
     ctx.lineTo(x, h);
     ctx.stroke();
   }
-  ctx.fillStyle = '#94A3B8';
-  ctx.font = 'bold 28px monospace';
-  ctx.fillText('SECTOR 07', 376, 235);
-  ctx.font = '12px monospace';
-  ctx.fillText('FREIGHT TERMINAL / NIGHT SHIFT', 367, 257);
+  ctx.fillStyle = '#38BDF8';
+  ctx.font = 'bold 16px monospace';
+  ctx.fillText('SHIPPING WAREHOUSE', 388, 225);
+  ctx.font = 'bold 20px monospace';
+  ctx.fillText('// SECTOR 7', 415, 253);
+
+  // Parcel conveyor and illuminated sorting console, behind the combat lane.
+  ctx.fillStyle = '#334155';
+  ctx.fillRect(28, 350, 282, 18);
+  ctx.fillRect(44, 368, 12, 48);
+  ctx.fillRect(280, 368, 12, 48);
+  for (let x = 32; x < 300; x += 20) {
+    ctx.fillStyle = '#94A3B8';
+    ctx.fillRect(x, 352, 5, 13);
+  }
+  for (const x of [65, 142, 228]) {
+    ctx.fillStyle = '#C89664';
+    ctx.fillRect(x, 317, 42, 32);
+    ctx.fillStyle = '#855832';
+    ctx.fillRect(x + 19, 317, 5, 32);
+  }
+  ctx.fillStyle = '#111827';
+  ctx.fillRect(18, 285, 38, 63);
+  ctx.fillStyle = '#38BDF8';
+  ctx.fillRect(23, 291, 28, 22);
+
+  // Steel shelving and X-braced freight crates on the right.
+  for (const y of [272, 326, 382]) {
+    ctx.fillStyle = '#C89664';
+    ctx.fillRect(716, y - 38, 46, 36);
+    ctx.fillRect(776, y - 32, 54, 30);
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(700, y, 150, 6);
+  }
+  ctx.strokeStyle = '#C89664';
+  ctx.lineWidth = 5;
+  ctx.strokeRect(856, 350, 76, 65);
+  ctx.beginPath();
+  ctx.moveTo(856, 350); ctx.lineTo(932, 415);
+  ctx.moveTo(932, 350); ctx.lineTo(856, 415);
+  ctx.stroke();
+  ctx.strokeStyle = '#F59E0B';
+  ctx.lineWidth = 5;
+  for (let x = 0; x < w; x += 48) {
+    ctx.beginPath();
+    ctx.moveTo(x, STAGE.floor + 4);
+    ctx.lineTo(x + 18, STAGE.floor + 12);
+    ctx.stroke();
+  }
   ctx.strokeStyle = '#475569';
   ctx.strokeRect(340, 192, 280, 82);
   for (let x = 706; x < 850; x += 18) {

@@ -15,7 +15,7 @@ An original 2D arcade fighting game prototype built with TypeScript, React, and 
   - **2 Playable Fighters:**
     - **Boardy** (*The last courier*): Tailored charcoal suit, crimson tie, corrugated cardboard box head, Electric Uppercut (`UP`), and Energy Parcel Fireball projectile (`SP`).
     - **Volt Kazama** (*Crimson circuit*): Flaming visor, neon-green headphones, leather jacket, high walk speed, Visor Rising Upper (`UP`), and Crimson Surge projectile (`SP`).
-  - **9 Extensible Roster Slots:** Structured data registry (`src/game/roster.ts`) holding all 9 additional original fighters (`FUTURE_ROSTER_SLOTS`: Kung-Fu Girl, Dockworker, Brawler, Ballerina, Auditor, Shredder, Breakdancer, Dictator, and Golden Origami Boss). Promoting any of them into a playable fighter only requires adding an entry to `ROSTER` in `src/game/roster.ts`.
+  - **9 Extensible Roster Slots:** Structured data registry (`src/game/roster.ts`) holding all 9 additional original fighters (`FUTURE_ROSTER_SLOTS`: Kung-Fu Girl, Dockworker, Brawler, Ballerina, Auditor, Shredder, Breakdancer, Dictator, and Golden Origami Boss). To add a fighter, define its stats and four moves in `ROSTER` in `src/game/roster.ts`, then add its visual silhouette in `src/game/render.ts` and tests for its moves. Reserved slots are not playable.
   - **Match Mode Toggle:** Play **1P vs CPU** (AI opponent) or **2P Local Keyboard** (shared keyboard).
 - **Playable Sector 7 Warehouse Arena:** Industrial steel pillars, catwalk beams, mesh cages, shipping containers, hanging chains, grated floor, hit-stop freeze frames (`2–4 frames`), trauma-squared screen shake, guard/hit sparks, and floating damage popups.
 - **Combat System:**
@@ -59,7 +59,7 @@ npm test         # Run Vitest unit tests on combat rules and roster registry
 
 ## License
 
-MIT License — see [LICENSE](LICENSE). All characters, code-drawn visuals, and synthesized Web Audio sounds are 100% original to this repository.
+MIT License — see [LICENSE](LICENSE). Visuals use original Canvas shapes and effects, not imported franchise artwork. Sound is not implemented. This is a 2D concept prototype, not a full 3D recreation of the reference images; the pedestal roster, portrait HUD, and functional super gauges are not implemented.
 
 ---
 <img src="https://ghostchat.tech/icons/ghost-code-dev.png" width="20" height="20" alt="" align="top"> Built by [Ghost Code Dev](https://ghostchat.tech)

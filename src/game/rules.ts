@@ -210,6 +210,11 @@ function applyHit(state: MatchState, attackerIdx: 0 | 1, target: FighterState, d
 
 export function stepMatch(state: MatchState, p1Input: InputState, p2Input?: InputState): void {
   if (state.winner) return;
+  if (p1Input.attack) state.fighters[0].queuedAttack = p1Input.attack;
+  if (p1Input.jump) state.fighters[0].jumpBuffer = 6;
+  if (p2Input?.attack) state.fighters[1].queuedAttack = p2Input.attack;
+  if (p2Input?.jump) state.fighters[1].jumpBuffer = 6;
+
   state.trauma = Math.max(0, state.trauma - 0.04);
   for (let i = state.sparks.length - 1; i >= 0; i--) {
     const s = state.sparks[i];
@@ -230,14 +235,14 @@ export function stepMatch(state: MatchState, p1Input: InputState, p2Input?: Inpu
     const f = state.fighters[idx];
     const other = state.fighters[idx === 0 ? 1 : 0];
     const inp = inputs[idx];
+    if (inp.attack) f.queuedAttack = inp.attack;
+    if (inp.jump) f.jumpBuffer = 6;
+    else if (f.jumpBuffer > 0) f.jumpBuffer -= 1;
+
     if (!f.attack) f.facing = f.x <= other.x ? 1 : -1;
     if (f.flash > 0) f.flash -= 1;
     if (f.hitstun > 0) { f.hitstun -= 1; continue; }
     if (f.blockstun > 0) { f.blockstun -= 1; continue; }
-
-    if (inp.attack) f.queuedAttack = inp.attack;
-    if (inp.jump) f.jumpBuffer = 6;
-    else if (f.jumpBuffer > 0) f.jumpBuffer -= 1;
 
     if (f.y >= STAGE.floor) f.coyote = 6;
     else if (f.coyote > 0) f.coyote -= 1;

@@ -135,8 +135,11 @@ export function PlayableApp(): React.ReactElement {
       e.preventDefault();
       inputRef.current.triggerAttack(move, 1);
     },
-    onClick: () => {
-      inputRef.current.triggerAttack(move, 1);
+    onClick: (e: React.MouseEvent) => {
+      // Only fire from click on keyboard activation (detail === 0), avoiding duplicate fire after pointerdown
+      if (e.detail === 0) {
+        inputRef.current.triggerAttack(move, 1);
+      }
     },
   });
 
