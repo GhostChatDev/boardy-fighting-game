@@ -220,6 +220,49 @@ export function drawArena(ctx: CanvasRenderingContext2D, state: MatchState, redu
     ctx.restore();
   }
 
+  drawMatchHud(ctx, state, w, h);
+  ctx.restore();
+}
+
+// Super gauges (bottom corners, filling toward the centre) and best-of-three round pips (top).
+function drawMatchHud(ctx: CanvasRenderingContext2D, state: MatchState, w: number, h: number): void {
+  ctx.save();
+  ctx.shadowBlur = 0;
+  for (let i = 0; i < 2; i++) {
+    const f = state.fighters[i];
+    const full = f.superGauge >= 100;
+    const bw = 220;
+    const x = i === 0 ? 16 : w - 16 - bw;
+    const y = h - 22;
+    ctx.fillStyle = 'rgba(9,13,22,0.85)';
+    ctx.fillRect(x, y, bw, 12);
+    ctx.fillStyle = full ? '#FACC15' : '#F8FAFC';
+    const fill = (bw * Math.max(0, Math.min(100, f.superGauge))) / 100;
+    ctx.fillRect(i === 0 ? x : x + bw - fill, y, fill, 12);
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x, y, bw, 12);
+    ctx.font = 'bold 10px system-ui, sans-serif';
+    ctx.fillStyle = '#F8FAFC';
+    ctx.fillText(full ? 'SUPER READY' : 'SUPER', i === 0 ? x : x + bw - 60, y - 4);
+    // Round-win pips, shape (filled vs ring) as well as colour
+    for (let p = 0; p < 2; p++) {
+      const px = i === 0 ? 24 + p * 18 : w - 24 - p * 18;
+      ctx.beginPath();
+      ctx.arc(px, 70, 6, 0, Math.PI * 2);
+      if (state.wins[i] > p) {
+        ctx.fillStyle = '#F59E0B';
+        ctx.fill();
+      } else {
+        ctx.strokeStyle = '#94A3B8';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+    }
+  }
+  ctx.font = 'bold 12px system-ui, sans-serif';
+  ctx.fillStyle = '#F8FAFC';
+  ctx.fillText('ROUND ' + state.round, w / 2 - 28, 70);
   ctx.restore();
 }
 function drawFighter(ctx: CanvasRenderingContext2D, f: FighterState, reducedMotion: boolean): void {
@@ -371,6 +414,31 @@ function drawFighter(ctx: CanvasRenderingContext2D, f: FighterState, reducedMoti
     ctx.fillRect(-14, -122, 32, 9);
     ctx.fillStyle = '#FF5500';
     ctx.fillRect(-22, -125, 10, 6);
+  }
+
+  // Per-fighter identity: an accent belt, a sash and a letter badge in the fighter's own colour,
+  // so the ten fighters that share a body style are still told apart at a glance.
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = f.def.color;
+  ctx.fillRect(-14, -66, 28, 7);
+  ctx.beginPath();
+  ctx.moveTo(-14, -110);
+  ctx.lineTo(-6, -110);
+  ctx.lineTo(14, -66);
+  ctx.lineTo(6, -66);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#0B1020';
+  ctx.font = 'bold 8px system-ui, sans-serif';
+  ctx.fillText(f.def.name.charAt(0).toUpperCase(), -3, -60);
+
+  // Super aura while a super move is running
+  if (f.superActive) {
+    ctx.strokeStyle = f.def.color;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(0, -66, 42, 76, 0, 0, Math.PI * 2);
+    ctx.stroke();
   }
 
   // Guard shield indicator (shape + outline + color)
