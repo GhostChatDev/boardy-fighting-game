@@ -552,10 +552,22 @@ button:focus-visible {
 
 @media (max-width: 480px) {
   .app-shell { padding: 8px; }
+  .brand-group, .select-header > div, .fighter-card { min-width: 0; }
+  .brand-title { overflow-wrap: anywhere; }
+  .playable-grid, .future-grid { grid-template-columns: minmax(0, 1fr); }
+  .fighter-card-top { flex-wrap: wrap; }
   .hud-meta { flex-wrap: wrap; font-size: 11px; }
   .fighter-hud { min-width: 0; }
+  .timer-box { min-width: 48px; padding: 6px; }
+  .controls-dock { padding: 8px; }
+  .pad-grid { gap: 4px; }
   .ctrl-btn { overflow-wrap: anywhere; }
 }
+
+.hp-num, .timer-value { font-variant-numeric: tabular-nums; }
+.ctrl-btn:hover { border-color: var(--boardy-arc); }
+.fighter-card:active { transform: translateY(1px); }
+.app-shell { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }
