@@ -529,6 +529,38 @@ html, body {
   gap: 8px;
 }
 
+.selection-summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 16px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--boardy-arc);
+  border-radius: var(--radius-sm);
+}
+
+.selection-summary small {
+  flex-basis: 100%;
+  color: var(--muted);
+}
+
+button:focus-visible {
+  outline: 2px solid var(--boardy-arc);
+  outline-offset: 3px;
+}
+
+@media (max-width: 480px) {
+  .app-shell { padding: 8px; }
+  .hud-meta { flex-wrap: wrap; font-size: 11px; }
+  .fighter-hud { min-width: 0; }
+  .ctrl-btn { overflow-wrap: anywhere; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; }
+}
+
 .attack-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
