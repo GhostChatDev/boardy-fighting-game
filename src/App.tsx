@@ -252,6 +252,12 @@ export function PlayableApp(): React.ReactElement {
             </div>
           </div>
 
+          <div className="selection-summary" role="status" aria-live="polite">
+            <strong>P1 · {p1Def.name}</strong>
+            <span>VS</span>
+            <strong>{vsCpu ? 'CPU' : 'P2'} · {p2Def.name}</strong>
+            <small>Choose a fighter below, then press Start Fight. Nine future slots are previews only.</small>
+          </div>
           <div className="playable-grid">
             {ROSTER.map((f) => {
               const isP1 = p1Id === f.id;
