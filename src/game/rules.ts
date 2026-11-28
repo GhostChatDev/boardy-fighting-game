@@ -1,0 +1,328 @@
+import { FighterDef, MoveKey, ROSTER } from './roster';
+
+export const STAGE = { width: 960, height: 500, floor: 420, leftWall: 70, rightWall: 890, startTime: 60 };
+export const MAX_HP = 100;
+
+export type InputState = {
+  left: boolean;
+  right: boolean;
+  jump: boolean;
+  block: boolean;
+  attack: MoveKey | null;
+};
+
+export type FighterState = {
+  def: FighterDef;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  facing: 1 | -1;
+  hp: number;
+  blocking: boolean;
+  attack: MoveKey | null;
+  attackFrame: number;
+  hitConfirmed: boolean;
+  hitstun: number;
+  blockstun: number;
+  flash: number;
+  coyote: number;
+  jumpBuffer: number;
+  queuedAttack: MoveKey | null;
+};
+
+export type Projectile = {
+  active: boolean;
+  owner: 0 | 1;
+  x: number;
+  y: number;
+  vx: number;
+  damage: number;
+  push: number;
+  color: string;
+  boxStyle: boolean;
+};
+
+export type Spark = {
+  active: boolean;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  maxLife: number;
+  color: string;
+  label: string;
+};
+
+export type MatchState = {
+  fighters: [FighterState, FighterState];
+  projectiles: Projectile[];
+  sparks: Spark[];
+  timerFrames: number;
+  freezeFrames: number;
+  trauma: number;
+  winner: 'p1' | 'p2' | 'draw' | null;
+  statusText: string;
+  vsCpu: boolean;
+  seed: number;
+};
+
+export function emptyInput(): InputState {
+  return { left: false, right: false, jump: false, block: false, attack: null };
+}
+
+function makeFighter(def: FighterDef, x: number, facing: 1 | -1): FighterState {
+  return {
+    def,
+    x,
+    y: STAGE.floor,
+    vx: 0,
+    vy: 0,
+    facing,
+    hp: MAX_HP,
+    blocking: false,
+    attack: null,
+    attackFrame: 0,
+    hitConfirmed: false,
+    hitstun: 0,
+    blockstun: 0,
+    flash: 0,
+    coyote: 6,
+    jumpBuffer: 0,
+    queuedAttack: null,
+  };
+}
+
+export function createMatch(p1Id = 'boardy', p2Id = 'volt', vsCpu = true, seed = 1337): MatchState {
+  const f1 = ROSTER.find((r) => r.id === p1Id) ?? ROSTER[0];
+  const f2 = ROSTER.find((r) => r.id === p2Id) ?? ROSTER[1] ?? ROSTER[0];
+  const projectiles: Projectile[] = Array.from({ length: 6 }, () => ({
+    active: false, owner: 0, x: 0, y: 0, vx: 0, damage: 0, push: 0, color: '#38BDF8', boxStyle: true,
+  }));
+  const sparks: Spark[] = Array.from({ length: 24 }, () => ({
+    active: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, maxLife: 18, color: '#F8FAFC', label: '',
+  }));
+  return {
+    fighters: [makeFighter(f1, 250, 1), makeFighter(f2, 710, -1)],
+    projectiles,
+    sparks,
+    timerFrames: STAGE.startTime * 60,
+    freezeFrames: 0,
+    trauma: 0,
+    winner: null,
+    statusText: 'FIGHT!',
+    vsCpu,
+    seed,
+  };
+}
+function nextRand(state: MatchState): number {
+  state.seed = (state.seed * 1664525 + 1013904223) >>> 0;
+  return state.seed / 0xffffffff;
+}
+
+function spawnSpark(state: MatchState, x: number, y: number, color: string, label: string) {
+  for (let i = 0; i < state.sparks.length; i++) {
+    const s = state.sparks[i];
+    if (!s.active) {
+      s.active = true;
+      s.x = x;
+      s.y = y;
+      s.vx = (nextRand(state) - 0.5) * 4;
+      s.vy = -1.5 - nextRand(state) * 2;
+      s.life = 20;
+      s.maxLife = 20;
+      s.color = color;
+      s.label = label;
+      return;
+    }
+  }
+}
+
+function spawnProjectile(state: MatchState, owner: 0 | 1, f: FighterState, damage: number, push: number) {
+  for (let i = 0; i < state.projectiles.length; i++) {
+    const p = state.projectiles[i];
+    if (!p.active) {
+      p.active = true;
+      p.owner = owner;
+      p.x = f.x + f.facing * 52;
+      p.y = f.y - 68;
+      p.vx = f.facing * 7.2;
+      p.damage = damage;
+      p.push = push;
+      p.color = f.def.color;
+      p.boxStyle = f.def.look === 'box';
+      return;
+    }
+  }
+}
+
+export function computeCpuInput(state: MatchState): InputState {
+  const cpu = state.fighters[1];
+  const opp = state.fighters[0];
+  const dist = Math.abs(cpu.x - opp.x);
+  const inp = emptyInput();
+  if (state.timerFrames > STAGE.startTime * 60 - 90) {
+    // First 1.5s graceful spacing
+    if (dist < 160) inp.right = cpu.x > opp.x;
+    return inp;
+  }
+  const r = nextRand(state);
+  if (opp.attack && dist < 130 && r < 0.45) {
+    inp.block = true;
+    return inp;
+  }
+  if (dist > 145) {
+    if (cpu.x > opp.x) inp.left = true;
+    else inp.right = true;
+    if (dist > 280 && r < 0.025 && !cpu.attack) inp.attack = 'special';
+  } else if (!cpu.attack) {
+    if (r < 0.04) inp.attack = 'light';
+    else if (r < 0.065) inp.attack = 'heavy';
+    else if (r < 0.08 && opp.y < STAGE.floor) inp.attack = 'upper';
+  }
+  return inp;
+}
+
+function applyHit(state: MatchState, attackerIdx: 0 | 1, target: FighterState, damage: number, push: number, moveName: string) {
+  const attacker = state.fighters[attackerIdx];
+  const dir = attacker.x <= target.x ? 1 : -1;
+  if (target.blocking && target.y >= STAGE.floor) {
+    const chip = Math.max(1, Math.floor(damage * 0.2));
+    target.hp = Math.max(0, target.hp - chip);
+    target.blockstun = 10;
+    target.x = Math.min(STAGE.rightWall, Math.max(STAGE.leftWall, target.x + dir * (push * 0.45)));
+    state.freezeFrames = 2;
+    state.statusText = `${target.def.name} BLOCKED ${moveName}!`;
+    spawnSpark(state, (attacker.x + target.x) / 2, target.y - 75, '#F59E0B', 'GUARD');
+  } else {
+    target.hp = Math.max(0, target.hp - damage);
+    target.hitstun = 16;
+    target.flash = 6;
+    target.attack = null;
+    target.x = Math.min(STAGE.rightWall, Math.max(STAGE.leftWall, target.x + dir * push));
+    state.freezeFrames = damage >= 13 ? 4 : 2;
+    state.trauma = Math.min(1, state.trauma + (damage >= 13 ? 0.55 : 0.3));
+    state.statusText = `${attacker.def.name}: ${moveName} (-${damage})`;
+    spawnSpark(state, target.x, target.y - 78, attacker.def.color, `-${damage}`);
+  }
+}
+
+export function stepMatch(state: MatchState, p1Input: InputState, p2Input?: InputState): void {
+  if (state.winner) return;
+  state.trauma = Math.max(0, state.trauma - 0.04);
+  for (let i = state.sparks.length - 1; i >= 0; i--) {
+    const s = state.sparks[i];
+    if (!s || !s.active) continue;
+    s.x += s.vx;
+    s.y += s.vy;
+    s.life -= 1;
+    if (s.life <= 0) s.active = false;
+  }
+  if (state.freezeFrames > 0) {
+    state.freezeFrames -= 1;
+    return;
+  }
+  state.timerFrames = Math.max(0, state.timerFrames - 1);
+  const inputs: [InputState, InputState] = [p1Input, p2Input ?? (state.vsCpu ? computeCpuInput(state) : emptyInput())];
+
+  for (let idx = 0 as 0 | 1; idx < 2; idx = (idx + 1) as 0 | 1) {
+    const f = state.fighters[idx];
+    const other = state.fighters[idx === 0 ? 1 : 0];
+    const inp = inputs[idx];
+    if (!f.attack) f.facing = f.x <= other.x ? 1 : -1;
+    if (f.flash > 0) f.flash -= 1;
+    if (f.hitstun > 0) { f.hitstun -= 1; continue; }
+    if (f.blockstun > 0) { f.blockstun -= 1; continue; }
+
+    if (inp.attack) f.queuedAttack = inp.attack;
+    if (inp.jump) f.jumpBuffer = 6;
+    else if (f.jumpBuffer > 0) f.jumpBuffer -= 1;
+
+    if (f.y >= STAGE.floor) f.coyote = 6;
+    else if (f.coyote > 0) f.coyote -= 1;
+
+    f.blocking = inp.block && !f.attack && f.y >= STAGE.floor;
+
+    if (!f.attack && f.queuedAttack && !f.blocking) {
+      f.attack = f.queuedAttack;
+      f.queuedAttack = null;
+      f.attackFrame = 0;
+      f.hitConfirmed = false;
+    }
+
+    if (f.attack) {
+      const m = f.def.moves[f.attack];
+      f.attackFrame += 1;
+      if (f.attack === 'upper' && f.attackFrame === m.startup && f.y >= STAGE.floor) {
+        f.vy = -10.5;
+        f.x += f.facing * 18;
+      }
+      if (m.projectile && f.attackFrame === m.startup && !f.hitConfirmed) {
+        f.hitConfirmed = true;
+        spawnProjectile(state, idx, f, m.damage, m.push);
+        state.statusText = `${f.def.name}: ${m.name}!`;
+      } else if (!m.projectile && !f.hitConfirmed && f.attackFrame >= m.startup && f.attackFrame < m.startup + m.active) {
+        const reachX = Math.abs(f.x - other.x);
+        const reachY = Math.abs(f.y - other.y);
+        if (reachX <= m.reach && reachY <= 95) {
+          f.hitConfirmed = true;
+          applyHit(state, idx, other, m.damage, m.push, m.name);
+        }
+      }
+      if (f.attackFrame >= m.startup + m.active + m.recovery) {
+        f.attack = null;
+        f.attackFrame = 0;
+      }
+    } else if (!f.blocking) {
+      const dir = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
+      f.vx = dir * (f.def.speed / 60);
+      f.x += f.vx;
+      if (f.jumpBuffer > 0 && f.coyote > 0) {
+        f.vy = -12.5;
+        f.jumpBuffer = 0;
+        f.coyote = 0;
+      }
+    }
+
+    f.y += f.vy;
+    if (f.y < STAGE.floor) f.vy += 0.68;
+    if (f.y >= STAGE.floor) {
+      f.y = STAGE.floor;
+      f.vy = 0;
+    }
+    f.x = Math.min(STAGE.rightWall, Math.max(STAGE.leftWall, f.x));
+  }
+
+  for (let i = state.projectiles.length - 1; i >= 0; i--) {
+    const p = state.projectiles[i];
+    if (!p || !p.active) continue;
+    p.x += p.vx;
+    if (p.x < STAGE.leftWall - 40 || p.x > STAGE.rightWall + 40) {
+      p.active = false;
+      continue;
+    }
+    const targetIdx: 0 | 1 = p.owner === 0 ? 1 : 0;
+    const target = state.fighters[targetIdx];
+    if (Math.abs(p.x - target.x) < 44 && Math.abs(p.y - (target.y - 60)) < 64) {
+      p.active = false;
+      applyHit(state, p.owner, target, p.damage, p.push, p.boxStyle ? 'Energy parcel' : 'Crimson surge');
+    }
+  }
+
+  const [p1, p2] = state.fighters;
+  if (p1.hp <= 0 && p2.hp <= 0) {
+    state.winner = 'draw';
+    state.statusText = 'DOUBLE KO — DRAW!';
+  } else if (p2.hp <= 0) {
+    state.winner = 'p1';
+    state.statusText = `${p1.def.name} WINS BY KO!`;
+  } else if (p1.hp <= 0) {
+    state.winner = 'p2';
+    state.statusText = `${p2.def.name} WINS BY KO!`;
+  } else if (state.timerFrames <= 0) {
+    if (p1.hp > p2.hp) { state.winner = 'p1'; state.statusText = `TIME OVER — ${p1.def.name} WINS!`; }
+    else if (p2.hp > p1.hp) { state.winner = 'p2'; state.statusText = `TIME OVER — ${p2.def.name} WINS!`; }
+    else { state.winner = 'draw'; state.statusText = 'TIME OVER — DRAW!'; }
+  }
+}
