@@ -48,4 +48,33 @@ describe('Boardy Fighting Game rules & roster', () => {
     expect(match.winner).toBe('p1');
     expect(match.fighters[1].hp).toBe(0);
   });
+
+  it('buffers an attack input received during hitstop or hitstun and fires on the first recovery frame', () => {
+    const match = createMatch('boardy', 'volt', false);
+    match.fighters[0].x = 400;
+    match.fighters[1].x = 460;
+    match.freezeFrames = 2;
+    match.fighters[0].hitstun = 1;
+
+    const p1 = emptyInput();
+    p1.attack = 'light';
+    // Step 1: freezeFrames ticks 2 -> 1, input is buffered into queuedAttack
+    stepMatch(match, p1, emptyInput());
+    expect(match.fighters[0].queuedAttack).toBe('light');
+    expect(match.fighters[0].attack).toBeNull();
+
+    // Step 2: freezeFrames ticks 1 -> 0
+    stepMatch(match, emptyInput(), emptyInput());
+    expect(match.fighters[0].attack).toBeNull();
+
+    // Step 3: hitstun ticks 1 -> 0
+    stepMatch(match, emptyInput(), emptyInput());
+    expect(match.fighters[0].attack).toBeNull();
+
+    // Step 4: fighter is actionable, queuedAttack fires automatically
+    stepMatch(match, emptyInput(), emptyInput());
+    expect(match.fighters[0].attack).toBe('light');
+    expect(match.fighters[0].queuedAttack).toBeNull();
+  });
 });
+
