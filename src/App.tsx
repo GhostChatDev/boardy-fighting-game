@@ -4,6 +4,7 @@ import { MAX_HP, MatchState, STAGE, createMatch } from './game/rules';
 import { drawArena } from './game/render';
 import { FixedLoopRuntime } from './game/runtime';
 import { InputController } from './game/input';
+import { SoundBoard } from './game/audio';
 
 type ScreenMode = 'title' | 'select' | 'fight';
 
@@ -32,8 +33,21 @@ export function PlayableApp(): React.ReactElement {
   const matchRef = useRef<MatchState>(createMatch('boardy', 'volt', true));
   const runtimeRef = useRef<FixedLoopRuntime>(new FixedLoopRuntime());
   const inputRef = useRef<InputController>(new InputController());
+  const soundRef = useRef<SoundBoard>(new SoundBoard());
+  const prevRef = useRef<{ hp0: number; hp1: number; round: number; winner: boolean } | null>(null);
+  const [muted, setMuted] = useState<boolean>(false);
 
   const syncHud = (m: MatchState) => {
+    const prev = prevRef.current;
+    const hp0 = m.fighters[0].hp;
+    const hp1 = m.fighters[1].hp;
+    if (prev) {
+      const lost = prev.hp0 - hp0 > 0 || prev.hp1 - hp1 > 0;
+      if (m.winner && !prev.winner) soundRef.current.play('ko');
+      else if (m.round !== prev.round) soundRef.current.play('round');
+      else if (lost) soundRef.current.play(Math.max(prev.hp0 - hp0, prev.hp1 - hp1) >= 15 ? 'special' : 'hit');
+    }
+    prevRef.current = { hp0, hp1, round: m.round, winner: !!m.winner };
     setHud({
       p1Hp: Math.max(0, Math.round(m.fighters[0].hp)),
       p2Hp: Math.max(0, Math.round(m.fighters[1].hp)),
@@ -85,11 +99,14 @@ export function PlayableApp(): React.ReactElement {
       inputRef.current.handleKeyUp(e.key);
     };
     const onBlur = () => inputRef.current.clearAll();
+    const unlock = () => soundRef.current.unlock();
+    window.addEventListener('pointerdown', unlock);
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
     window.addEventListener('blur', onBlur);
     return () => {
       window.removeEventListener('blur', onBlur);
+      window.removeEventListener('pointerdown', unlock);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
     };
@@ -198,6 +215,19 @@ export function PlayableApp(): React.ReactElement {
             onClick={() => setReducedMotion((v) => !v)}
           >
             Motion: {reducedMotion ? 'Reduced' : 'Full'}
+          </button>
+          <button
+            type="button"
+            className="btn"
+            aria-pressed={muted}
+            onClick={() => {
+              const next = !muted;
+              soundRef.current.unlock();
+              soundRef.current.setMuted(next);
+              setMuted(next);
+            }}
+          >
+            Sound: {muted ? 'Off' : 'On'}
           </button>
         </nav>
       </header>
