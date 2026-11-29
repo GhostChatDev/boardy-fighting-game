@@ -47,7 +47,7 @@ npm test
 
 - Unique art and animation for the ten shared-look fighters.
 - Motion inputs (quarter-circle etc.), crouch, throws, combo scaling, ragdoll physics, a 99 second timer, round-count options, AI difficulty options, arcade ladder mode, training mode, move list screen.
-- Sound and music, saved settings or unlocks.
+- Music, volume slider, saved settings or unlocks. (Short synthesized hit/special/KO/round sound effects exist, start after the first tap, and have a Sound On/Off button in the top bar.)
 
 ## License
 
