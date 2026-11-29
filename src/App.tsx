@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { FUTURE_ROSTER_SLOTS, FUTURE_SLOTS, MoveKey, PLAYABLE_ROSTER as ROSTER, STAGE_DEFINITIONS } from './game/roster';
+import { MoveKey, PLAYABLE_ROSTER as ROSTER, STAGE_DEFINITIONS } from './game/roster';
 import { MAX_HP, MatchState, STAGE, createMatch } from './game/rules';
 import { drawArena } from './game/render';
 import { FixedLoopRuntime } from './game/runtime';
@@ -297,7 +297,7 @@ export function PlayableApp(): React.ReactElement {
             <strong>P1 · {p1Def.name}</strong>
             <span>VS</span>
             <strong>{vsCpu ? 'CPU' : 'P2'} · {p2Def.name}</strong>
-            <small>Choose a fighter below, then press Start Fight. Nine future slots are previews only.</small>
+            <small>Choose your fighter below (all 12 are playable), then press Start Fight.</small>
           </div>
           <div className="playable-grid">
             {ROSTER.map((f) => {
@@ -345,30 +345,6 @@ export function PlayableApp(): React.ReactElement {
             })}
           </div>
 
-          <div className="future-roster-box">
-            <div className="future-roster-title">
-              Extensible Roster Architecture — {FUTURE_SLOTS} Additional Fighter Slots (Not Yet Playable in v0.1)
-            </div>
-            <div className="future-grid">
-              {FUTURE_ROSTER_SLOTS.map((slot) => (
-                <div key={slot.id} className="future-slot">
-                  <div className="future-slot-name">
-                    <span
-                      style={{
-                        width: 10,
-                        height: 10,
-                        borderRadius: '50%',
-                        background: slot.accent,
-                        display: 'inline-block',
-                      }}
-                    />
-                    #{slot.slot} {slot.shortLabel}
-                  </div>
-                  <div className="future-slot-role">{slot.name} · {slot.archetype}</div>
-                </div>
-              ))}
-            </div>
-          </div>
         </section>
       )}
       {screen === 'fight' && (
