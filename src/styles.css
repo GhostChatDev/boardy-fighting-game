@@ -464,7 +464,7 @@ html, body {
 .canvas-frame {
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 960 / 500;
   max-height: 540px;
   background: #0b0e14;
   border: 1px solid var(--border);

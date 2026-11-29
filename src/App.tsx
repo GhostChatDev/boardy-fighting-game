@@ -532,23 +532,31 @@ export function PlayableApp(): React.ReactElement {
             </div>
 
             <div className="dock-cluster">
-              <div className="dock-label">Four Attack Buttons (Keys: J / K / U / I or Z / X / C / V)</div>
+              <div className="dock-label">Six Attack Buttons (Keys: J / K / L / U / I / O or Numpad 1-6)</div>
               <div className="attack-grid">
                 <button type="button" className="ctrl-btn" {...bindAttack('light')}>
-                  <span>1. Light ({p1Def.moves.light.name})</span>
+                  <span>1. LP ({p1Def.moves.light.name})</span>
                   <small>Key: J / Z · {p1Def.moves.light.damage} dmg</small>
                 </button>
                 <button type="button" className="ctrl-btn" {...bindAttack('heavy')}>
-                  <span>2. Heavy ({p1Def.moves.heavy.name})</span>
+                  <span>2. HP ({p1Def.moves.heavy.name})</span>
                   <small>Key: K / X · {p1Def.moves.heavy.damage} dmg</small>
                 </button>
+                <button type="button" className="ctrl-btn" {...bindAttack('heavy')}>
+                  <span>3. HK (Sweep Kick)</span>
+                  <small>Key: L · {p1Def.moves.heavy.damage} dmg</small>
+                </button>
                 <button type="button" className="ctrl-btn" {...bindAttack('upper')}>
-                  <span>3. Upper ({p1Def.moves.upper.name})</span>
+                  <span>4. UP ({p1Def.moves.upper.name})</span>
                   <small>Key: U / C · {p1Def.moves.upper.damage} dmg</small>
                 </button>
                 <button type="button" className="ctrl-btn special-btn" {...bindAttack('special')}>
-                  <span>4. Special ({p1Def.moves.special.name})</span>
+                  <span>5. SP ({p1Def.moves.special.name})</span>
                   <small>Key: I / V · {p1Def.moves.special.damage} dmg</small>
+                </button>
+                <button type="button" className="ctrl-btn special-btn" {...bindAttack('special')}>
+                  <span>6. SUPER ({p1Def.moves.special.name})</span>
+                  <small>Key: O · Super Burst</small>
                 </button>
               </div>
             </div>

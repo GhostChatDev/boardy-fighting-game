@@ -1,15 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { PLAYABLE_ROSTER } from '../src/game/roster';
+import { PLAYABLE_ROSTER, STAGE_DEFINITIONS } from '../src/game/roster';
 import { createMatch, emptyInput, stepMatch } from '../src/game/rules';
 import { InputController } from '../src/game/input';
 
 describe('phase two roster, rounds, super, and joystick', () => {
-  it('can start a match with each of the 12 fighters', () => {
+  it('can start a match with each of the 12 fighters and 4 stages', () => {
     expect(PLAYABLE_ROSTER).toHaveLength(12);
+    expect(STAGE_DEFINITIONS).toHaveLength(4);
     for (const f of PLAYABLE_ROSTER) {
-      const m = createMatch(f.id, 'boardy', false);
+      const m = createMatch(f.id, 'boardy', false, 1337, 2, 'rooftop');
       expect(m.fighters[0].def.id).toBe(f.id);
       expect(m.fighters[0].def.moves.special.name.length).toBeGreaterThan(0);
+      expect(m.stageId).toBe('rooftop');
+      expect(m.timerFrames).toBe(99 * 60);
     }
   });
 
