@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { FUTURE_ROSTER_SLOTS, FUTURE_SLOTS, MoveKey, PLAYABLE_ROSTER as ROSTER } from './game/roster';
+import { FUTURE_ROSTER_SLOTS, FUTURE_SLOTS, MoveKey, PLAYABLE_ROSTER as ROSTER, STAGE_DEFINITIONS } from './game/roster';
 import { MAX_HP, MatchState, STAGE, createMatch } from './game/rules';
 import { drawArena } from './game/render';
 import { FixedLoopRuntime } from './game/runtime';
@@ -25,6 +25,7 @@ export function PlayableApp(): React.ReactElement {
     wins: [0, 0] as [number, number],
     round: 1,
   });
+  const [stageId, setStageId] = useState('warehouse');
   const [knob, setKnob] = useState({ x: 0, y: 0 });
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -47,7 +48,7 @@ export function PlayableApp(): React.ReactElement {
   };
 
   const startFight = (first = p1Id, second = p2Id, cpu = vsCpu) => {
-    const fresh = createMatch(first, second, cpu, 1337, 2);
+    const fresh = createMatch(first, second, cpu, 1337, 2, stageId);
     matchRef.current = fresh;
     runtimeRef.current.resetClock();
     inputRef.current.clearAll();
@@ -57,7 +58,7 @@ export function PlayableApp(): React.ReactElement {
   };
 
   const handleRestart = () => {
-    const fresh = createMatch(p1Id, p2Id, vsCpu, 1337, 2);
+    const fresh = createMatch(p1Id, p2Id, vsCpu, 1337, 2, stageId);
     matchRef.current = fresh;
     runtimeRef.current.resetClock();
     inputRef.current.clearAll();
@@ -272,6 +273,16 @@ export function PlayableApp(): React.ReactElement {
                 }}
               >
                 Next Opponent ({p2Def.name})
+              </button>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => {
+                  const i = STAGE_DEFINITIONS.findIndex((st) => st.id === stageId);
+                  setStageId(STAGE_DEFINITIONS[(i + 1) % STAGE_DEFINITIONS.length].id);
+                }}
+              >
+                Stage: {(STAGE_DEFINITIONS.find((st) => st.id === stageId) ?? STAGE_DEFINITIONS[0]).name}
               </button>
               <button type="button" className="btn" onClick={() => setVsCpu((v) => !v)}>
                 Mode: {vsCpu ? '1P vs CPU' : '2P Local Keyboard'}

@@ -105,12 +105,13 @@ export const ALL_FIGHTER_DEFINITIONS: FighterBlueprint[] = [
 export type StageDefinition = {
   id: string; name: string; backdrop: string; accent: string;
   width: number; height: number; floor: number; implemented: boolean;
+  skyTop: string; skyMid: string; skyBottom: string; floorTop: string; floorBottom: string; subtitle: string;
 };
 export const STAGE_DEFINITIONS: readonly StageDefinition[] = [
-  { id: 'warehouse', name: 'Shipping Warehouse // Sector 7', backdrop: '#090D16', accent: '#38BDF8', width: 960, height: 500, floor: 420, implemented: true },
-  { id: 'loading-dock', name: 'Rainbound Loading Dock', backdrop: '#0B1528', accent: '#F59E0B', width: 960, height: 500, floor: 420, implemented: true },
-  { id: 'sorting-hall', name: 'Midnight Sorting Hall', backdrop: '#18112B', accent: '#A855F7', width: 960, height: 500, floor: 420, implemented: true },
-  { id: 'dispatch-roof', name: 'Dispatch Rooftop', backdrop: '#1F0E1C', accent: '#FF2A4B', width: 960, height: 500, floor: 420, implemented: true },
+  { id: 'warehouse', name: 'Shipping Warehouse // Sector 7', backdrop: '#090D16', accent: '#38BDF8', width: 960, height: 500, floor: 420, implemented: true, skyTop: '#0B1220', skyMid: '#101A2B', skyBottom: '#0F172A', floorTop: '#1E293B', floorBottom: '#0F172A', subtitle: 'SECTOR 7' },
+  { id: 'loading-dock', name: 'Rainbound Loading Dock', backdrop: '#0B1528', accent: '#F59E0B', width: 960, height: 500, floor: 420, implemented: true, skyTop: '#07101F', skyMid: '#0E2038', skyBottom: '#13304F', floorTop: '#1F2937', floorBottom: '#0B1220', subtitle: 'DOCK 3' },
+  { id: 'sorting-hall', name: 'Midnight Sorting Hall', backdrop: '#18112B', accent: '#A855F7', width: 960, height: 500, floor: 420, implemented: true, skyTop: '#120B22', skyMid: '#1E1438', skyBottom: '#2A1A4A', floorTop: '#241A3A', floorBottom: '#120B22', subtitle: 'HALL B' },
+  { id: 'dispatch-roof', name: 'Dispatch Rooftop', backdrop: '#1F0E1C', accent: '#FF2A4B', width: 960, height: 500, floor: 420, implemented: true, skyTop: '#1A0A18', skyMid: '#2A1224', skyBottom: '#3B1A30', floorTop: '#2B1722', floorBottom: '#150A12', subtitle: 'ROOFTOP' },
 ];
 
 // Every fighter that createMatch() can start a match with: the two fully drawn
