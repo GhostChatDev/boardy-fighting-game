@@ -47,7 +47,7 @@ export function PlayableApp(): React.ReactElement {
   };
 
   const startFight = (first = p1Id, second = p2Id, cpu = vsCpu) => {
-    const fresh = createMatch(first, second, cpu);
+    const fresh = createMatch(first, second, cpu, 1337, 2);
     matchRef.current = fresh;
     runtimeRef.current.resetClock();
     inputRef.current.clearAll();
@@ -57,7 +57,7 @@ export function PlayableApp(): React.ReactElement {
   };
 
   const handleRestart = () => {
-    const fresh = createMatch(p1Id, p2Id, vsCpu);
+    const fresh = createMatch(p1Id, p2Id, vsCpu, 1337, 2);
     matchRef.current = fresh;
     runtimeRef.current.resetClock();
     inputRef.current.clearAll();

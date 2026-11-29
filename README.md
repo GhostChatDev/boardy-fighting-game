@@ -13,7 +13,7 @@ An original 2D arcade fighting game prototype built with TypeScript, React, and 
 - **Title & story screen:** three-beat story, skip with a tap, click, `Enter` or `Space`.
 - **Character select:** 12 selectable fighters (data in `src/game/roster.ts`). **Boardy** and **Volt Kazama** have their own drawn looks; the other ten share the same renderer with their own colour, speed and move names/stats (they are placeholders for later custom art, not unique animations). Choose 1P vs CPU or 2P local.
 - **Sector 7 warehouse arena:** the only implemented stage. Three more stages (loading dock, sorting hall, rooftop) are defined as data but not drawn.
-- **Combat:** walk, jump, guard, four attacks per fighter (light, heavy, upper, special/projectile), hit-stop, screen shake, sparks, health bars, super gauge that fills on hit and block (a full gauge turns the next special into a super), round win pips, K.O. / time-over results, pause and restart. Rounds use a 60 second timer.
+- **Combat:** walk, jump, guard, four attacks per fighter (light, heavy, upper, special/projectile), hit-stop, screen shake, sparks, health bars, super gauge that fills on hit and block (a full gauge turns the next special into a super), round win pips, K.O. / time-over results, pause and restart. Matches are best of three rounds (first to 2) with a 60 second timer per round.
 - **Controls:** keyboard, Gamepad API, and a visible on-screen joystick plus attack buttons in a dock **below** the canvas on phones. The joystick moves, jumps (up) and guards (down).
 
 ## Controls
@@ -46,7 +46,7 @@ npm test
 ## Not built yet
 
 - Unique art and animation for the ten shared-look fighters; the three extra stages.
-- Motion inputs (quarter-circle etc.), crouch, throws, combo scaling, ragdoll physics, a 99 second timer, rounds and AI difficulty options, arcade ladder mode, training mode, move list screen.
+- Motion inputs (quarter-circle etc.), crouch, throws, combo scaling, ragdoll physics, a 99 second timer, round-count options, AI difficulty options, arcade ladder mode, training mode, move list screen.
 - Sound and music, saved settings or unlocks.
 
 ## License
