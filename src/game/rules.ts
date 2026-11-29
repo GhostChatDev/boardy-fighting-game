@@ -1,6 +1,6 @@
 import { ALL_FIGHTER_DEFINITIONS, FighterDef, MoveKey, ROSTER } from './roster';
 
-export const STAGE = { width: 960, height: 500, floor: 420, leftWall: 70, rightWall: 890, startTime: 60 };
+export const STAGE = { width: 960, height: 500, floor: 420, leftWall: 70, rightWall: 890, startTime: 99 };
 export const MAX_HP = 100;
 
 export type InputState = {
@@ -322,6 +322,7 @@ export function stepMatch(state: MatchState, p1Input: InputState, p2Input?: Inpu
       if (f.attackFrame >= m.startup + m.active + m.recovery) {
         f.attack = null;
         f.attackFrame = 0;
+        f.superActive = false;
       }
     } else if (!f.blocking) {
       const dir = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
