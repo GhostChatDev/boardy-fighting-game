@@ -73,17 +73,17 @@ export const MOTION_INPUTS: readonly MotionInput[] = [
   { sequence: ['forward', 'down', 'down-forward', 'upper'], windowFrames: 24, move: 'upper' },
 ];
 export type FighterBlueprint = FighterDef & { motionInputs: readonly MotionInput[] };
-const plannedMoveNames: readonly (readonly [string, string, string, string])[] = [
-  ['Route jab', 'Courier heel', 'Rising delivery', 'Red receipt'],
-  ['Rivet fist', 'Anchor stamp', 'Dock lift', 'Chain freight'],
-  ['Ember jab', 'Hoodie hammer', 'Furnace rise', 'Cinder rush'],
-  ['Needle palm', 'Arabesque heel', 'Spiral ascent', 'Prism ribbon'],
-  ['Audit jab', 'Penalty boot', 'Inspection rise', 'Final notice'],
-  ['Violet swipe', 'Shadow heel', 'Claw ascent', 'Twilight seal'],
-  ['Beat tap', 'Vinyl sweep', 'Uptempo rise', 'Bass pulse'],
-  ['Directive palm', 'Executive heel', 'Hostile ascent', 'Severance wave'],
-  ['Paper edge', 'Golden fold', 'Crane ascent', 'Solar crease'],
-  ['Seal jab', 'Ledger kick', 'Vault ascent', 'Midnight dispatch'],
+const plannedMoveSpecs: readonly (readonly [string, string, string, string, number, number, number, number])[] = [
+  ['Route jab', 'Courier heel', 'Rising delivery', 'Red receipt', 7, 12, 15, 10],
+  ['Rivet fist', 'Anchor stamp', 'Dock lift', 'Chain freight', 9, 17, 19, 14],
+  ['Ember jab', 'Hoodie hammer', 'Furnace rise', 'Cinder rush', 8, 15, 17, 12],
+  ['Needle palm', 'Arabesque heel', 'Spiral ascent', 'Prism ribbon', 6, 11, 16, 11],
+  ['Audit jab', 'Penalty boot', 'Inspection rise', 'Final notice', 7, 14, 15, 13],
+  ['Violet swipe', 'Shadow heel', 'Claw ascent', 'Twilight seal', 6, 13, 18, 12],
+  ['Beat tap', 'Vinyl sweep', 'Uptempo rise', 'Bass pulse', 6, 12, 16, 10],
+  ['Directive palm', 'Executive heel', 'Hostile ascent', 'Severance wave', 8, 16, 18, 14],
+  ['Paper edge', 'Golden fold', 'Crane ascent', 'Solar crease', 10, 18, 20, 15],
+  ['Seal jab', 'Ledger kick', 'Vault ascent', 'Midnight dispatch', 7, 13, 15, 11],
 ];
 const plannedIdentities = [
   ...FUTURE_ROSTER_SLOTS.map((slot) => ({ id: slot.id, name: slot.name, title: slot.archetype, color: slot.accent })),
@@ -92,27 +92,25 @@ const plannedIdentities = [
 export const ALL_FIGHTER_DEFINITIONS: FighterBlueprint[] = [
   ...ROSTER.map((fighter) => ({ ...fighter, motionInputs: MOTION_INPUTS })),
   ...plannedIdentities.map((identity, index): FighterBlueprint => {
-    const base = movesFor('visor');
-    const names = plannedMoveNames[index];
-    const moves = Object.fromEntries(MOVE_KEYS.map((key, moveIndex) => [key, {
-      ...base[key], name: names[moveIndex],
-      damage: base[key].damage + index % 3,
-      startup: base[key].startup + index % 4,
-      recovery: base[key].recovery + index % 3,
-    }])) as Record<MoveKey, Move>;
-    return { ...identity, speed: 250 + (index % 5) * 18, look: 'visor', moves, motionInputs: MOTION_INPUTS };
+    const spec = plannedMoveSpecs[index];
+    const moves: Record<MoveKey, Move> = {
+      light: { name: spec[0], damage: spec[4], reach: 88 + (index % 5) * 4, startup: 5 + (index % 3), active: 4, recovery: 11 + (index % 3), push: 14 + (index % 4) * 2 },
+      heavy: { name: spec[1], damage: spec[5], reach: 112 + (index % 4) * 6, startup: 13 + (index % 4), active: 6, recovery: 21 + (index % 4), push: 32 + (index % 4) * 3 },
+      upper: { name: spec[2], damage: spec[6], reach: 84 + (index % 4) * 4, startup: 10 + (index % 3), active: 8 + (index % 3), recovery: 26 + (index % 4), push: 40 + (index % 4) * 3 },
+      special: { name: spec[3], damage: spec[7], reach: 0, startup: 20 + (index % 4), active: 1, recovery: 30 + (index % 4), push: 26 + (index % 4) * 2, projectile: true },
+    };
+    return { ...identity, speed: 255 + (index % 5) * 18, look: 'visor', moves, motionInputs: MOTION_INPUTS };
   }),
 ];
 export type StageDefinition = {
   id: string; name: string; backdrop: string; accent: string;
   width: number; height: number; floor: number; implemented: boolean;
 };
-// Planned stages are data, not selectable arenas or claims of finished scenery.
 export const STAGE_DEFINITIONS: readonly StageDefinition[] = [
-  { id: 'warehouse', name: 'Shipping Warehouse // Sector 7', backdrop: '#090D16', accent: '#38BDF8', width: 960, height: 440, floor: 370, implemented: true },
-  { id: 'loading-dock', name: 'Rainbound Loading Dock', backdrop: '#111827', accent: '#F59E0B', width: 960, height: 440, floor: 370, implemented: false },
-  { id: 'sorting-hall', name: 'Midnight Sorting Hall', backdrop: '#1E293B', accent: '#A855F7', width: 960, height: 440, floor: 370, implemented: false },
-  { id: 'dispatch-roof', name: 'Dispatch Rooftop', backdrop: '#141824', accent: '#FF2A4B', width: 960, height: 440, floor: 370, implemented: false },
+  { id: 'warehouse', name: 'Shipping Warehouse // Sector 7', backdrop: '#090D16', accent: '#38BDF8', width: 960, height: 500, floor: 420, implemented: true },
+  { id: 'loading-dock', name: 'Rainbound Loading Dock', backdrop: '#0B1528', accent: '#F59E0B', width: 960, height: 500, floor: 420, implemented: true },
+  { id: 'sorting-hall', name: 'Midnight Sorting Hall', backdrop: '#18112B', accent: '#A855F7', width: 960, height: 500, floor: 420, implemented: true },
+  { id: 'dispatch-roof', name: 'Dispatch Rooftop', backdrop: '#1F0E1C', accent: '#FF2A4B', width: 960, height: 500, floor: 420, implemented: true },
 ];
 
 // Every fighter that createMatch() can start a match with: the two fully drawn

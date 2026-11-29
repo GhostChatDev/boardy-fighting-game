@@ -1,9 +1,10 @@
-import { PALETTE } from './roster';
+import { PALETTE, STAGE_DEFINITIONS } from './roster';
 import { FighterState, MatchState, STAGE } from './rules';
 
 export function drawArena(ctx: CanvasRenderingContext2D, state: MatchState, reducedMotion = false): void {
   const w = STAGE.width;
   const h = STAGE.height;
+  const stg = STAGE_DEFINITIONS.find((s) => s.id === state.stageId) ?? STAGE_DEFINITIONS[0];
   ctx.save();
 
   if (!reducedMotion && state.trauma > 0) {
@@ -13,19 +14,19 @@ export function drawArena(ctx: CanvasRenderingContext2D, state: MatchState, redu
     ctx.translate(dx, dy);
   }
 
-  // Deep warehouse backdrop
+  // Stage backdrop
   const sky = ctx.createLinearGradient(0, 0, 0, h);
-  sky.addColorStop(0, '#090D16');
-  sky.addColorStop(0.65, '#13192B');
-  sky.addColorStop(1, '#1A1429');
+  sky.addColorStop(0, stg.skyTop);
+  sky.addColorStop(0.65, stg.skyMid);
+  sky.addColorStop(1, stg.skyBottom);
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, w, h);
 
-  // Cyan industrial ceiling tubes and teal spotlights.
+  // Ceiling tubes and spotlights in stage accent
   for (const x of [120, 480, 840]) {
     const beam = ctx.createLinearGradient(x, 60, x, STAGE.floor);
-    beam.addColorStop(0, 'rgba(56,189,248,0.18)');
-    beam.addColorStop(1, 'rgba(56,189,248,0)');
+    beam.addColorStop(0, stg.accent + '2E');
+    beam.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = beam;
     ctx.beginPath();
     ctx.moveTo(x - 12, 60);
@@ -34,7 +35,7 @@ export function drawArena(ctx: CanvasRenderingContext2D, state: MatchState, redu
     ctx.closePath();
     ctx.fill();
   }
-  ctx.strokeStyle = '#38BDF8';
+  ctx.strokeStyle = stg.accent;
   ctx.lineWidth = 4;
   ctx.beginPath();
   ctx.moveTo(40, 46);
@@ -51,24 +52,51 @@ export function drawArena(ctx: CanvasRenderingContext2D, state: MatchState, redu
   ctx.fillStyle = '#1E293B';
   ctx.fillRect(0, 145, w, 16);
 
-  // Mesh cages & background crates
-  ctx.strokeStyle = '#334155';
-  ctx.lineWidth = 1.5;
-  for (let gx = 40; gx < 260; gx += 18) {
-    ctx.beginPath();
-    ctx.moveTo(gx, 190);
-    ctx.lineTo(gx, STAGE.floor);
-    ctx.stroke();
+  // Stage-specific mid-ground details
+  if (stg.id === 'rooftop') {
+    ctx.fillStyle = '#111827';
+    for (const bx of [50, 150, 230, 710, 810]) {
+      ctx.fillRect(bx, 185, 68, STAGE.floor - 185);
+    }
+    ctx.strokeStyle = stg.accent;
+    ctx.strokeRect(410, 310, 140, 80);
+  } else if (stg.id === 'shredder') {
+    ctx.fillStyle = '#1E293B';
+    for (const gx of [160, 480, 800]) {
+      ctx.beginPath();
+      ctx.arc(gx, 280, 56, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (stg.id === 'throne') {
+    ctx.strokeStyle = stg.accent;
+    ctx.lineWidth = 3;
+    for (const ox of [170, 480, 790]) {
+      ctx.beginPath();
+      ctx.moveTo(ox, 175);
+      ctx.lineTo(ox + 48, 290);
+      ctx.lineTo(ox, 405);
+      ctx.lineTo(ox - 48, 290);
+      ctx.closePath();
+      ctx.stroke();
+    }
+  } else {
+    // Mesh cages & background crates
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 1.5;
+    for (let gx = 40; gx < 260; gx += 18) {
+      ctx.beginPath();
+      ctx.moveTo(gx, 190);
+      ctx.lineTo(gx, STAGE.floor);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#251D3A';
+    ctx.fillRect(690, 250, 160, 170);
+    ctx.strokeStyle = '#4A2E74';
+    ctx.strokeRect(690, 250, 160, 170);
+    ctx.fillStyle = '#7C5836';
+    ctx.fillRect(140, 330, 72, 90);
+    ctx.fillRect(218, 355, 58, 65);
   }
-  // Stacked shipping containers & parcel crates
-  ctx.fillStyle = '#251D3A';
-  ctx.fillRect(690, 250, 160, 170);
-  ctx.strokeStyle = '#4A2E74';
-  ctx.strokeRect(690, 250, 160, 170);
-
-  ctx.fillStyle = '#7C5836';
-  ctx.fillRect(140, 330, 72, 90);
-  ctx.fillRect(218, 355, 58, 65);
 
   // Hanging industrial chains
   ctx.strokeStyle = '#475569';
@@ -82,14 +110,14 @@ export function drawArena(ctx: CanvasRenderingContext2D, state: MatchState, redu
   }
   ctx.setLineDash([]);
 
-  // Warehouse floor & metal grates
+  // Stage floor & grates
   const floorGrad = ctx.createLinearGradient(0, STAGE.floor, 0, h);
-  floorGrad.addColorStop(0, '#1E2436');
-  floorGrad.addColorStop(1, '#0B0F19');
+  floorGrad.addColorStop(0, stg.floorTop);
+  floorGrad.addColorStop(1, stg.floorBottom);
   ctx.fillStyle = floorGrad;
   ctx.fillRect(0, STAGE.floor, w, h - STAGE.floor);
 
-  ctx.strokeStyle = '#A855F7';
+  ctx.strokeStyle = stg.accent;
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(0, STAGE.floor);
@@ -102,7 +130,7 @@ export function drawArena(ctx: CanvasRenderingContext2D, state: MatchState, redu
     ctx.fillRect(rx, STAGE.floor + 18, 86, 26);
   }
 
-  // Perspective floor seams and shipping-bay identification.
+  // Perspective floor seams and stage sign
   ctx.strokeStyle = '#334155';
   ctx.lineWidth = 1;
   for (let x = -480; x <= w + 480; x += 160) {
@@ -111,11 +139,11 @@ export function drawArena(ctx: CanvasRenderingContext2D, state: MatchState, redu
     ctx.lineTo(x, h);
     ctx.stroke();
   }
-  ctx.fillStyle = '#38BDF8';
+  ctx.fillStyle = stg.accent;
   ctx.font = 'bold 16px monospace';
-  ctx.fillText('SHIPPING WAREHOUSE', 388, 225);
+  ctx.fillText(stg.name, 378, 225);
   ctx.font = 'bold 20px monospace';
-  ctx.fillText('// SECTOR 7', 415, 253);
+  ctx.fillText(stg.subtitle, 410, 253);
 
   // Parcel conveyor and illuminated sorting console, behind the combat lane.
   ctx.fillStyle = '#334155';
@@ -416,8 +444,10 @@ function drawFighter(ctx: CanvasRenderingContext2D, f: FighterState, reducedMoti
     ctx.fillRect(-22, -125, 10, 6);
   }
 
-  // Per-fighter identity: an accent belt, a sash and a letter badge in the fighter's own colour,
-  // so the ten fighters that share a body style are still told apart at a glance.
+  // Distinct per-fighter headgear & props for the remaining 10 fighters
+  drawFighterGear(ctx, f);
+
+  // Per-fighter identity: an accent belt, a sash and a letter badge in the fighter's own colour
   ctx.shadowBlur = 0;
   ctx.fillStyle = f.def.color;
   ctx.fillRect(-14, -66, 28, 7);
@@ -452,3 +482,57 @@ function drawFighter(ctx: CanvasRenderingContext2D, f: FighterState, reducedMoti
 
   ctx.restore();
 }
+
+function drawFighterGear(ctx: CanvasRenderingContext2D, f: FighterState): void {
+  const id = f.def.id;
+  ctx.fillStyle = f.def.color;
+  if (id === 'kungfu') {
+    ctx.fillRect(-16, -138, 30, 8);
+    ctx.fillRect(-26, -136, 12, 16);
+  } else if (id === 'dockworker') {
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(-24, -142, 46, 38);
+    ctx.fillStyle = '#FACC15';
+    ctx.fillRect(-10, -124, 24, 10);
+  } else if (id === 'brawler') {
+    ctx.fillStyle = '#DC2626';
+    ctx.fillRect(-22, -140, 40, 28);
+  } else if (id === 'ballerina') {
+    ctx.fillStyle = '#FDE047';
+    ctx.beginPath();
+    ctx.arc(-4, -144, 12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillRect(-28, -58, 56, 8);
+  } else if (id === 'auditor') {
+    ctx.fillStyle = '#14532D';
+    ctx.fillRect(-20, -144, 42, 14);
+    ctx.fillRect(10, -134, 16, 4);
+  } else if (id === 'shredder') {
+    ctx.fillStyle = '#581C87';
+    ctx.fillRect(-20, -138, 38, 28);
+    ctx.strokeStyle = '#E2E8F0';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-26, -135);
+    ctx.lineTo(18, -55);
+    ctx.stroke();
+  } else if (id === 'breakdancer') {
+    ctx.fillStyle = '#06B6D4';
+    ctx.fillRect(-22, -136, 42, 12);
+  } else if (id === 'dictator') {
+    ctx.fillStyle = '#7F1D1D';
+    ctx.fillRect(-30, -108, 18, 65);
+    ctx.fillStyle = '#FACC15';
+    ctx.fillRect(-20, -144, 40, 12);
+  } else if (id === 'origami' || id === 'boss') {
+    ctx.fillStyle = id === 'boss' ? '#FACC15' : '#FDE047';
+    ctx.beginPath();
+    ctx.moveTo(-2, -154);
+    ctx.lineTo(24, -122);
+    ctx.lineTo(-2, -102);
+    ctx.lineTo(-26, -122);
+    ctx.closePath();
+    ctx.fill();
+  }
+}
+

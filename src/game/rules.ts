@@ -77,6 +77,7 @@ export type MatchState = {
   /** Rounds a fighter must win to take the match (1 = single round, 2 = best of three). */
   roundsToWin: number;
   matchWinner: 'p1' | 'p2' | null;
+  stageId: string;
 };
 
 export function emptyInput(): InputState {
@@ -109,7 +110,7 @@ function makeFighter(def: FighterDef, x: number, facing: 1 | -1): FighterState {
   };
 }
 
-export function createMatch(p1Id = 'boardy', p2Id = 'volt', vsCpu = true, seed = 1337, roundsToWin = 1): MatchState {
+export function createMatch(p1Id = 'boardy', p2Id = 'volt', vsCpu = true, seed = 1337, roundsToWin = 1, stageId = 'warehouse'): MatchState {
   const f1 = ALL_FIGHTER_DEFINITIONS.find((r) => r.id === p1Id) ?? ROSTER[0];
   const f2 = ALL_FIGHTER_DEFINITIONS.find((r) => r.id === p2Id) ?? ROSTER[1] ?? ROSTER[0];
   const projectiles: Projectile[] = Array.from({ length: 6 }, () => ({
@@ -135,6 +136,7 @@ export function createMatch(p1Id = 'boardy', p2Id = 'volt', vsCpu = true, seed =
     roundEndFrames: 0,
     roundsToWin,
     matchWinner: null,
+    stageId,
   };
 }
 function nextRand(state: MatchState): number {
