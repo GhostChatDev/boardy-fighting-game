@@ -1,0 +1,6 @@
+    expect(m.wins[0]).toBe(1);
+    expect(m.winner).toBeNull();
+    for (let i = 0; i < 100; i++) stepMatch(m, emptyInput(), emptyInput());
+    expect(m.round).toBe(2);
+    expect(m.fighters[1].hp).toBe(100);
+    expect(m.fighters[0].x).toBe(250);

@@ -1,0 +1,17 @@
+export const ROUNDS_TO_WIN = 2;
+export const ROUND_BREAK_FRAMES = 90;
+
+export function stepMatch(state: MatchState, p1Input: InputState, p2Input?: InputState): void {
+  if (state.winner) return;
+  if (state.roundEndFrames > 0) {
+    // Between rounds: let sparks fade, then reset for the next round.
+    for (const s of state.sparks) {
+      if (!s.active) continue;
+      s.x += s.vx; s.y += s.vy; s.life -= 1;
+      if (s.life <= 0) s.active = false;
+    }
+    state.trauma = Math.max(0, state.trauma - 0.04);
+    state.roundEndFrames -= 1;
+    if (state.roundEndFrames <= 0) resetRound(state);
+    return;
+  }

@@ -1,0 +1,53 @@
+  const [p1, p2] = state.fighters;
+  let roundResult: 'p1' | 'p2' | 'draw' | null = null;
+  let why = '';
+  if (p1.hp <= 0 && p2.hp <= 0) { roundResult = 'draw'; why = 'DOUBLE KO'; }
+  else if (p2.hp <= 0) { roundResult = 'p1'; why = 'KO'; }
+  else if (p1.hp <= 0) { roundResult = 'p2'; why = 'KO'; }
+  else if (state.timerFrames <= 0) {
+    why = 'TIME OVER';
+    roundResult = p1.hp > p2.hp ? 'p1' : p2.hp > p1.hp ? 'p2' : 'draw';
+  }
+  if (!roundResult) return;
+
+  if (roundResult !== 'p2') state.wins[0] += 1;
+  if (roundResult !== 'p1') state.wins[1] += 1;
+  const done = state.wins[0] >= ROUNDS_TO_WIN || state.wins[1] >= ROUNDS_TO_WIN;
+  if (!done) {
+    state.roundEndFrames = ROUND_BREAK_FRAMES;
+    state.statusText = roundResult === 'draw'
+      ? `${why} — ROUND ${state.round} DRAW`
+      : `${why} — ${(roundResult === 'p1' ? p1 : p2).def.name} TAKES ROUND ${state.round}`;
+    return;
+  }
+  state.matchWinner = state.wins[0] === state.wins[1] ? null : state.wins[0] > state.wins[1] ? 'p1' : 'p2';
+  state.winner = state.matchWinner ?? 'draw';
+  state.statusText = state.matchWinner
+    ? `${(state.matchWinner === 'p1' ? p1 : p2).def.name} WINS THE MATCH ${state.wins[0]}-${state.wins[1]}!`
+    : 'MATCH DRAW!';
+}
+
+/** Put both fighters back at their start spots for the next round. Wins carry over. */
+function resetRound(state: MatchState): void {
+  state.round += 1;
+  state.timerFrames = STAGE.startTime * 60;
+  state.freezeFrames = 0;
+  state.roundEndFrames = 0;
+  state.projectiles.forEach((p) => { p.active = false; });
+  state.sparks.forEach((s) => { s.active = false; });
+  const starts: [number, number] = [250, 710];
+  state.fighters.forEach((f, i) => {
+    f.x = starts[i] as number;
+    f.y = STAGE.floor;
+    f.vx = 0; f.vy = 0;
+    f.facing = i === 0 ? 1 : -1;
+    f.hp = MAX_HP;
+    f.superActive = false;
+    f.combo = 0; f.comboFrames = 0;
+    f.blocking = false;
+    f.attack = null; f.attackFrame = 0; f.hitConfirmed = false;
+    f.hitstun = 0; f.blockstun = 0; f.flash = 0;
+    f.jumpBuffer = 0; f.queuedAttack = null;
+  });
+  state.statusText = `ROUND ${state.round} — FIGHT!`;
+}

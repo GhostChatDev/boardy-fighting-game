@@ -1,0 +1,13 @@
+
+  it('ends the match when a fighter wins two rounds', () => {
+    const m = createMatch('boardy', 'volt', false);
+    for (let r = 0; r < 2; r++) {
+      m.fighters[1].hp = 0;
+      stepMatch(m, emptyInput(), emptyInput());
+      for (let i = 0; i < 100 && !m.winner; i++) stepMatch(m, emptyInput(), emptyInput());
+    }
+    expect(m.wins[0]).toBe(2);
+    expect(m.matchWinner).toBe('p1');
+    expect(m.winner).toBe('p1');
+  });
+});

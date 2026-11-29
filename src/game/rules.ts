@@ -73,6 +73,9 @@ export type MatchState = {
   round: number;
   wins: [number, number];
   roundScored: boolean;
+  roundEndFrames: number;
+  /** Rounds a fighter must win to take the match (1 = single round, 2 = best of three). */
+  roundsToWin: number;
   matchWinner: 'p1' | 'p2' | null;
 };
 
@@ -106,7 +109,7 @@ function makeFighter(def: FighterDef, x: number, facing: 1 | -1): FighterState {
   };
 }
 
-export function createMatch(p1Id = 'boardy', p2Id = 'volt', vsCpu = true, seed = 1337): MatchState {
+export function createMatch(p1Id = 'boardy', p2Id = 'volt', vsCpu = true, seed = 1337, roundsToWin = 1): MatchState {
   const f1 = ALL_FIGHTER_DEFINITIONS.find((r) => r.id === p1Id) ?? ROSTER[0];
   const f2 = ALL_FIGHTER_DEFINITIONS.find((r) => r.id === p2Id) ?? ROSTER[1] ?? ROSTER[0];
   const projectiles: Projectile[] = Array.from({ length: 6 }, () => ({
@@ -129,6 +132,8 @@ export function createMatch(p1Id = 'boardy', p2Id = 'volt', vsCpu = true, seed =
     round: 1,
     wins: [0, 0],
     roundScored: false,
+    roundEndFrames: 0,
+    roundsToWin,
     matchWinner: null,
   };
 }
@@ -228,8 +233,23 @@ function applyHit(state: MatchState, attackerIdx: 0 | 1, target: FighterState, d
   }
 }
 
+export const ROUNDS_TO_WIN = 2; // best of three, used by the app
+export const ROUND_BREAK_FRAMES = 90;
+
 export function stepMatch(state: MatchState, p1Input: InputState, p2Input?: InputState): void {
   if (state.winner) return;
+  if (state.roundEndFrames > 0) {
+    // Between rounds: let sparks fade, then reset for the next round.
+    for (const s of state.sparks) {
+      if (!s.active) continue;
+      s.x += s.vx; s.y += s.vy; s.life -= 1;
+      if (s.life <= 0) s.active = false;
+    }
+    state.trauma = Math.max(0, state.trauma - 0.04);
+    state.roundEndFrames -= 1;
+    if (state.roundEndFrames <= 0) resetRound(state);
+    return;
+  }
   if (p1Input.attack) state.fighters[0].queuedAttack = p1Input.attack;
   if (p1Input.jump) state.fighters[0].jumpBuffer = 6;
   if (p2Input?.attack) state.fighters[1].queuedAttack = p2Input.attack;
@@ -340,18 +360,55 @@ export function stepMatch(state: MatchState, p1Input: InputState, p2Input?: Inpu
   }
 
   const [p1, p2] = state.fighters;
-  if (p1.hp <= 0 && p2.hp <= 0) {
-    state.winner = 'draw';
-    state.statusText = 'DOUBLE KO — DRAW!';
-  } else if (p2.hp <= 0) {
-    state.winner = 'p1';
-    state.statusText = `${p1.def.name} WINS BY KO!`;
-  } else if (p1.hp <= 0) {
-    state.winner = 'p2';
-    state.statusText = `${p2.def.name} WINS BY KO!`;
-  } else if (state.timerFrames <= 0) {
-    if (p1.hp > p2.hp) { state.winner = 'p1'; state.statusText = `TIME OVER — ${p1.def.name} WINS!`; }
-    else if (p2.hp > p1.hp) { state.winner = 'p2'; state.statusText = `TIME OVER — ${p2.def.name} WINS!`; }
-    else { state.winner = 'draw'; state.statusText = 'TIME OVER — DRAW!'; }
+  let roundResult: 'p1' | 'p2' | 'draw' | null = null;
+  let why = '';
+  if (p1.hp <= 0 && p2.hp <= 0) { roundResult = 'draw'; why = 'DOUBLE KO'; }
+  else if (p2.hp <= 0) { roundResult = 'p1'; why = 'KO'; }
+  else if (p1.hp <= 0) { roundResult = 'p2'; why = 'KO'; }
+  else if (state.timerFrames <= 0) {
+    why = 'TIME OVER';
+    roundResult = p1.hp > p2.hp ? 'p1' : p2.hp > p1.hp ? 'p2' : 'draw';
   }
+  if (!roundResult) return;
+
+  if (roundResult !== 'p2') state.wins[0] += 1;
+  if (roundResult !== 'p1') state.wins[1] += 1;
+  const done = state.wins[0] >= state.roundsToWin || state.wins[1] >= state.roundsToWin;
+  if (!done) {
+    state.roundEndFrames = ROUND_BREAK_FRAMES;
+    state.statusText = roundResult === 'draw'
+      ? `${why} — ROUND ${state.round} DRAW`
+      : `${why} — ${(roundResult === 'p1' ? p1 : p2).def.name} TAKES ROUND ${state.round}`;
+    return;
+  }
+  state.matchWinner = state.wins[0] === state.wins[1] ? null : state.wins[0] > state.wins[1] ? 'p1' : 'p2';
+  state.winner = state.matchWinner ?? 'draw';
+  state.statusText = state.matchWinner
+    ? `${(state.matchWinner === 'p1' ? p1 : p2).def.name} WINS THE MATCH ${state.wins[0]}-${state.wins[1]}!`
+    : 'MATCH DRAW!';
+}
+
+/** Put both fighters back at their start spots for the next round. Wins carry over. */
+function resetRound(state: MatchState): void {
+  state.round += 1;
+  state.timerFrames = STAGE.startTime * 60;
+  state.freezeFrames = 0;
+  state.roundEndFrames = 0;
+  state.projectiles.forEach((p) => { p.active = false; });
+  state.sparks.forEach((s) => { s.active = false; });
+  const starts: [number, number] = [250, 710];
+  state.fighters.forEach((f, i) => {
+    f.x = starts[i] as number;
+    f.y = STAGE.floor;
+    f.vx = 0; f.vy = 0;
+    f.facing = i === 0 ? 1 : -1;
+    f.hp = MAX_HP;
+    f.superActive = false;
+    f.combo = 0; f.comboFrames = 0;
+    f.blocking = false;
+    f.attack = null; f.attackFrame = 0; f.hitConfirmed = false;
+    f.hitstun = 0; f.blockstun = 0; f.flash = 0;
+    f.jumpBuffer = 0; f.queuedAttack = null;
+  });
+  state.statusText = `ROUND ${state.round} — FIGHT!`;
 }
