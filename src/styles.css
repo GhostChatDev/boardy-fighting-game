@@ -627,3 +627,14 @@ button:focus-visible {
     gap: 8px;
   }
 }
+
+/* Phase 2: super gauge, round pips, visible joystick */
+.super-track { height: 8px; margin-top: 4px; background: #1e293b; border: 1px solid #334155; border-radius: 4px; overflow: hidden; }
+.super-fill { height: 100%; background: #38bdf8; transition: width 0.1s linear; }
+.super-fill.ready { background: #facc15; box-shadow: 0 0 8px #facc15; }
+.win-pips { display: flex; gap: 6px; margin-top: 4px; }
+.fighter-hud.right .win-pips { justify-content: flex-end; }
+.pip { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #f59e0b; background: transparent; }
+.pip.on { background: #f59e0b; }
+.joystick { position: relative; width: 132px; height: 132px; margin: 0 auto 8px; border-radius: 50%; background: radial-gradient(circle, #1e293b 55%, #0f172a 100%); border: 3px solid #38bdf8; touch-action: none; user-select: none; }
+.joystick-knob { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: #38bdf8; border: 3px solid #e0f2fe; box-shadow: 0 2px 8px rgba(0,0,0,.6); pointer-events: none; }

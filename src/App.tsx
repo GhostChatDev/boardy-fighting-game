@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { FUTURE_ROSTER_SLOTS, FUTURE_SLOTS, MoveKey, ROSTER } from './game/roster';
+import { FUTURE_ROSTER_SLOTS, FUTURE_SLOTS, MoveKey, PLAYABLE_ROSTER as ROSTER } from './game/roster';
 import { MAX_HP, MatchState, STAGE, createMatch } from './game/rules';
 import { drawArena } from './game/render';
 import { FixedLoopRuntime } from './game/runtime';
@@ -20,7 +20,12 @@ export function PlayableApp(): React.ReactElement {
     timerSeconds: STAGE.startTime,
     winner: null as MatchState['winner'],
     statusText: 'Select your fighter or skip the intro to enter Warehouse Sector 7.',
+    p1Super: 0,
+    p2Super: 0,
+    wins: [0, 0] as [number, number],
+    round: 1,
   });
+  const [knob, setKnob] = useState({ x: 0, y: 0 });
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const matchRef = useRef<MatchState>(createMatch('boardy', 'volt', true));
@@ -34,6 +39,10 @@ export function PlayableApp(): React.ReactElement {
       timerSeconds: Math.max(0, Math.ceil(m.timerFrames / 60)),
       winner: m.winner,
       statusText: m.statusText,
+      p1Super: Math.round(m.fighters[0].superGauge),
+      p2Super: Math.round(m.fighters[1].superGauge),
+      wins: [m.wins[0], m.wins[1]] as [number, number],
+      round: m.round,
     });
   };
 
@@ -121,6 +130,23 @@ export function PlayableApp(): React.ReactElement {
 
   const p1Def = ROSTER.find((r) => r.id === p1Id) ?? ROSTER[0];
   const p2Def = ROSTER.find((r) => r.id === p2Id) ?? ROSTER[1] ?? ROSTER[0];
+  const moveStick = (e: React.PointerEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const radius = r.width / 2;
+    let dx = e.clientX - (r.left + radius);
+    let dy = e.clientY - (r.top + radius);
+    const len = Math.hypot(dx, dy);
+    if (len > radius) {
+      dx = (dx / len) * radius;
+      dy = (dy / len) * radius;
+    }
+    setKnob({ x: dx * 0.6, y: dy * 0.6 });
+    inputRef.current.setStick(dx / radius, dy / radius);
+  };
+  const releaseStick = () => {
+    setKnob({ x: 0, y: 0 });
+    inputRef.current.setStick(0, 0);
+  };
   const bindHold = (btn: 'left' | 'right' | 'jump' | 'block') => ({
     onPointerDown: (e: React.PointerEvent) => {
       e.preventDefault();
@@ -228,7 +254,7 @@ export function PlayableApp(): React.ReactElement {
           <div className="select-header">
             <div>
               <h2 id="select-heading" style={{ fontSize: 22, fontWeight: 900 }}>
-                Character Select — Playable Roster (2 Playable + {FUTURE_SLOTS} Reserved Slots)
+                Character Select — {ROSTER.length} Playable Fighters
               </h2>
               <p style={{ fontSize: 13, color: '#9ba8bc' }}>
                 Select Player 1 fighter, toggle CPU or Local 2P Keyboard mode, and enter the Sector 7 Warehouse Arena.
@@ -239,13 +265,13 @@ export function PlayableApp(): React.ReactElement {
                 type="button"
                 className="btn"
                 onClick={() => {
-                  const nextP1 = p1Id === 'boardy' ? 'volt' : 'boardy';
-                  const nextP2 = nextP1 === 'boardy' ? 'volt' : 'boardy';
-                  setP1Id(nextP1);
-                  setP2Id(nextP2);
+                  const idx = ROSTER.findIndex((r) => r.id === p2Id);
+                  let next = ROSTER[(idx + 1) % ROSTER.length];
+                  if (next.id === p1Id) next = ROSTER[(idx + 2) % ROSTER.length];
+                  setP2Id(next.id);
                 }}
               >
-                Swap Fighters ({p1Def.name} vs {p2Def.name})
+                Next Opponent ({p2Def.name})
               </button>
               <button type="button" className="btn" onClick={() => setVsCpu((v) => !v)}>
                 Mode: {vsCpu ? '1P vs CPU' : '2P Local Keyboard'}
@@ -274,7 +300,7 @@ export function PlayableApp(): React.ReactElement {
                   aria-label={`Select ${f.name} as Player 1`}
                   onClick={() => {
                     setP1Id(f.id);
-                    setP2Id(f.id === 'boardy' ? 'volt' : 'boardy');
+                    if (p2Id === f.id) setP2Id(ROSTER.find((r) => r.id !== f.id)!.id);
                   }}
                 >
                   <div className="fighter-card-top">
@@ -351,11 +377,17 @@ export function PlayableApp(): React.ReactElement {
                   }}
                 />
               </div>
+              <div className="super-track" role="progressbar" aria-label={`${p1Def.name} super gauge`} aria-valuenow={hud.p1Super} aria-valuemin={0} aria-valuemax={100}>
+                <div className={`super-fill ${hud.p1Super >= 100 ? 'ready' : ''}`} style={{ width: `${hud.p1Super}%` }} />
+              </div>
+              <div className="win-pips" aria-label={`${p1Def.name} rounds won ${hud.wins[0]}`}>
+                {[0, 1].map((i) => <span key={i} className={`pip ${hud.wins[0] > i ? 'on' : ''}`} />)}
+              </div>
             </div>
 
             <div className="timer-box" aria-label="Match timer">
               <div className="timer-value">{hud.timerSeconds}</div>
-              <div className="timer-label">TIME</div>
+              <div className="timer-label">ROUND {hud.round}</div>
             </div>
 
             <div className="fighter-hud right">
@@ -371,6 +403,12 @@ export function PlayableApp(): React.ReactElement {
                     background: hud.p2Hp > 50 ? '#10B981' : hud.p2Hp > 25 ? '#F59E0B' : '#EF4444',
                   }}
                 />
+              </div>
+              <div className="super-track" role="progressbar" aria-label={`${p2Def.name} super gauge`} aria-valuenow={hud.p2Super} aria-valuemin={0} aria-valuemax={100}>
+                <div className={`super-fill ${hud.p2Super >= 100 ? 'ready' : ''}`} style={{ width: `${hud.p2Super}%` }} />
+              </div>
+              <div className="win-pips" aria-label={`${p2Def.name} rounds won ${hud.wins[1]}`}>
+                {[0, 1].map((i) => <span key={i} className={`pip ${hud.wins[1] > i ? 'on' : ''}`} />)}
               </div>
             </div>
           </div>
@@ -439,6 +477,23 @@ export function PlayableApp(): React.ReactElement {
           <div className="controls-dock" aria-label="Non-overlapping touch and click controls">
             <div className="dock-cluster">
               <div className="dock-label">Movement, Jump &amp; Block (Keys: A / D / W / S)</div>
+              <div
+                className="joystick"
+                role="group"
+                aria-label="Virtual joystick: drag left or right to walk, up to jump, down to block"
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  moveStick(e);
+                }}
+                onPointerMove={(e) => {
+                  if (e.buttons || e.pointerType === 'touch') moveStick(e);
+                }}
+                onPointerUp={releaseStick}
+                onPointerCancel={releaseStick}
+              >
+                <div className="joystick-knob" style={{ transform: `translate(${knob.x}px, ${knob.y}px)` }} />
+              </div>
               <div className="pad-grid">
                 <button type="button" className="ctrl-btn" {...bindHold('left')}>
                   <span>◀ LEFT</span>
