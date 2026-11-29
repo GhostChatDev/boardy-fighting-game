@@ -8,58 +8,50 @@ An original 2D arcade fighting game prototype built with TypeScript, React, and 
 - **TROUBLE:** When neon-visor street prodigy Volt Kazama storms the dock to seize the master routing core, the warehouse lockdown traps eleven fighters inside a single steel cage.
 - **TURN:** The parcel ticking inside Boardy's own cardboard helm isn't cargo at all—it is the warehouse's living ignition key, and it only opens for whoever is still standing at dawn. **The Last Parcel Stands.**
 
-## What Works in This First Prototype
+## What works now
 
-- **Title & Story Screen:** Shows the 3-beat story intro with a single tap, click, or key press (`Enter` / `Space`) to skip straight into Character Select, or jump directly into an instant match.
-- **Character Select & 11-Fighter Roster Registry:**
-  - **2 Playable Fighters:**
-    - **Boardy** (*The last courier*): Tailored charcoal suit, crimson tie, corrugated cardboard box head, Electric Uppercut (`UP`), and Energy Parcel Fireball projectile (`SP`).
-    - **Volt Kazama** (*Crimson circuit*): Flaming visor, neon-green headphones, leather jacket, high walk speed, Visor Rising Upper (`UP`), and Crimson Surge projectile (`SP`).
-  - **9 Extensible Roster Slots:** Structured data registry (`src/game/roster.ts`) holding all 9 additional original fighters (`FUTURE_ROSTER_SLOTS`: Kung-Fu Girl, Dockworker, Brawler, Ballerina, Auditor, Shredder, Breakdancer, Dictator, and Golden Origami Boss). To add a fighter, define its stats and four moves in `ROSTER` in `src/game/roster.ts`, then add its visual silhouette in `src/game/render.ts` and tests for its moves. Reserved slots are not playable.
-  - **Match Mode Toggle:** Play **1P vs CPU** (AI opponent) or **2P Local Keyboard** (shared keyboard).
-- **Playable Sector 7 Warehouse Arena:** Industrial steel pillars, catwalk beams, mesh cages, shipping containers, hanging chains, grated floor, hit-stop freeze frames (`2–4 frames`), trauma-squared screen shake, guard/hit sparks, and floating damage popups.
-- **Combat System:**
-  - Movement (walk left/right, jump with 6-frame coyote & jump-buffer grace, standing block/guard that reduces incoming damage to 20% chip damage).
-  - 4 distinct attack buttons per fighter: **Light (`LP`)**, **Heavy (`HP`)**, **Uppercut (`UP`)**, and **Special (`SP`)** (fires Boardy's Energy Parcel Fireball or Volt's Crimson Surge).
-  - Color-coded health bars (`100 HP`), 60-second match countdown timer, K.O. and Time Over winner resolution, Pause/Resume overlay, and 1-tap or `R`-key Instant Restart.
-- **Controls (Desktop Keyboard & Mobile Touch Deck):**
-  - Touch controls sit in a dedicated dock **below** the arena canvas so thumbs never cover the fighters.
-  - Reduced Motion toggle in the top navigation bar disables screen shake and hit flashes.
+- **Title & story screen:** three-beat story, skip with a tap, click, `Enter` or `Space`.
+- **Character select:** 12 selectable fighters (data in `src/game/roster.ts`). **Boardy** and **Volt Kazama** have their own drawn looks; the other ten share the same renderer with their own colour, speed and move names/stats (they are placeholders for later custom art, not unique animations). Choose 1P vs CPU or 2P local.
+- **Sector 7 warehouse arena:** the only implemented stage. Three more stages (loading dock, sorting hall, rooftop) are defined as data but not drawn.
+- **Combat:** walk, jump, guard, four attacks per fighter (light, heavy, upper, special/projectile), hit-stop, screen shake, sparks, health bars, super gauge that fills on hit and block (a full gauge turns the next special into a super), round win pips, K.O. / time-over results, pause and restart. Rounds use a 60 second timer.
+- **Controls:** keyboard, Gamepad API, and a visible on-screen joystick plus attack buttons in a dock **below** the canvas on phones. The joystick moves, jumps (up) and guards (down).
 
 ## Controls
 
-| Action | Player 1 (Keyboard) | Player 2 (2P Local Mode) | Touch / Mouse Dock |
+| Action | Player 1 | Player 2 (2P local) | Touch dock |
 | :--- | :--- | :--- | :--- |
-| **Move Left / Right** | `A` / `D` | `Left Arrow` / `Right Arrow` | `◀ LEFT` / `RIGHT ▶` |
-| **Jump** | `W` | `Up Arrow` | `▲ JUMP` |
-| **Block / Guard** | `S` or `Shift` | `Down Arrow` or `/` | `BLOCK` |
-| **1. Light Attack** | `J` or `Z` | `1` or `N` | `1. Light` |
-| **2. Heavy Attack** | `K` or `X` | `2` or `M` | `2. Heavy` |
-| **3. Uppercut** | `U` or `C` | `3` or `,` | `3. Upper` |
-| **4. Special Projectile** | `I` or `V` | `4` or `.` | `4. Special` |
-| **Skip Story Intro** | `Enter` or `Space` | — | `Skip Story / Character Select` |
-| **Pause / Restart** | `P` or `Escape` / `R` | `R` | `Pause (P)` / `Restart Match (R)` |
+| Move | `A` / `D` | `←` / `→` | joystick left / right |
+| Jump | `W` | `↑` | joystick up, `JUMP` |
+| Guard | `S` or `Shift` | `↓` or `/` | joystick down, `BLOCK` |
+| Light | `J`, `U` or `Z` | `1`, `7` or `N` | `Light` |
+| Heavy | `K` or `X` | `2`, `8` or `M` | `Heavy` |
+| Upper | `I` or `C` | `3`, `9` or `,` | `Upper` |
+| Special | `L`, `O` or `V` | `4`, `6` or `.` | `Special` |
+| Skip story | `Enter` / `Space` | — | tap |
+| Pause / Restart | `P` or `Esc` / `R` | `R` | buttons |
 
-## How to Run Locally
+Six keys (`J K L` / `U I O`) map onto the four move slots, so some keys share a move.
 
-Requires **Node.js 22+**.
+## Run locally
+
+Requires Node.js 22+.
 
 ```bash
 npm install
-npm run dev      # Start Vite dev server
-npm run build    # Type-check and build production bundle to dist/
-npm test         # Run Vitest unit tests on combat rules and roster registry
+npm run dev
+npm run build
+npm test
 ```
 
-## What Is Still Missing (Planned for Later Builds)
+## Not built yet
 
-- Playable move sets, custom silhouettes, and AI profiles for the 9 reserved roster fighters in `FUTURE_ROSTER_SLOTS`.
-- Synthesized sound effects / music and persistent win-streak save data.
-- Crouching attacks, throws, super meter consumption, and best-of-3 multi-round arcade ladders.
+- Unique art and animation for the ten shared-look fighters; the three extra stages.
+- Motion inputs (quarter-circle etc.), crouch, throws, combo scaling, ragdoll physics, a 99 second timer, rounds and AI difficulty options, arcade ladder mode, training mode, move list screen.
+- Sound and music, saved settings or unlocks.
 
 ## License
 
-MIT License — see [LICENSE](LICENSE). Visuals use original Canvas shapes and effects, not imported franchise artwork. Sound is not implemented. This is a 2D concept prototype, not a full 3D recreation of the reference images; the pedestal roster, portrait HUD, and functional super gauges are not implemented.
+Visuals use original canvas shapes, not imported franchise artwork. This is a 2D concept prototype, not a recreation of the reference images.
 
 ---
 <img src="https://ghostchat.tech/icons/ghost-code-dev.png" width="20" height="20" alt="" align="top"> Built by [Ghost Code Dev](https://ghostchat.tech)
